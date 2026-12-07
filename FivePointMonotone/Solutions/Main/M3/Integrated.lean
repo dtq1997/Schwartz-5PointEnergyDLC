@@ -10,14 +10,8 @@ noncomputable section
 
 namespace Reduction
 
-/-- Both cutoffs used in the two-factor program follow from the same
-strict 3/16 bound. Use only the contact entry point of the two-factor proof. -/
-theorem two : TwoFactorLift := by
-  apply Orders.twoFactorLift_of_contact <;>
-    intro f c X hf hp hx he i j hij <;>
-    obtain ⟨n,hn,h⟩ := hp <;>
-    exact (Foundation.ContactProof.local_contact hf ⟨n,by omega,h⟩ hx he i j hij).trans
-      (by norm_num)
+/-- Keep the joint entry point while using the now-closed two-factor theorem. -/
+theorem two : TwoFactorLift := Orders.b04
 
 end Reduction
 
