@@ -163,12 +163,86 @@ set_option maxRecDepth 65536 in
 private theorem candidates_pack10_ok :
     (candidateList.all fun q => (pack10 q.toList).isSome) = true := by rfl
 
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 65536 in
+/- Integration-only memory bound. Quote only intermediate integer lists.
+Each identification below is a separate kernel reduction. -/
+section
+set_option Elab.async false
+set_option maxHeartbeats 80000000
+set_option maxRecDepth 65536
+
+open Lean Meta in
+private def readCodes : MetaM (List Nat) := do
+  let array (e : Expr) : MetaM (Array Expr) := do
+    let list (l : Expr) : MetaM (Array Expr) := do
+      let some a ← getListLit? l | throwError "expected a list of entries"
+      return a
+    let_expr Array.mk _ l := e | throwError "expected an array"
+    let_expr List.flatten _ blocks := l | list l
+    return (← (← list blocks).mapM list).flatten
+  let some parts := (← getConstInfo ``batchParts).value? | throwError "missing batchParts"
+  let some names ← getListLit? parts | throwError "expected the batch list"
+  let mut xs := #[]
+  for name in names do
+    let some batch := (← getConstInfo name.constName!).value? | throwError "missing batch"
+    for w in ← array batch do
+      let_expr Witness.mk _ _ _ cs := w | throwError "expected a witness"
+      for c in ← array cs do
+        let_expr Claim.mk q _ := c | throwError "expected a claim"
+        let some ds ← getListLitOf? q.appArg! getNatValue? | throwError "expected ranks"
+        let some code := pack10 ds.toList | throwError "invalid claim ranks"
+        xs := xs.push code
+  return xs.toList
+
+open Lean in
+elab "claimCodes% " k:num : term => do
+  let xs ← readCodes
+  let p := splitAlternating xs
+  let ys := match k.getNat with
+    | 0 => xs
+    | 1 => fuelSort Nat.ble 14 p.1
+    | _ => fuelSort Nat.ble 14 p.2
+  let a := ys.toArray
+  let groups := (List.range ((a.size+127)/128)).map fun i =>
+    (a.extract (i*128) ((i+1)*128)).toList
+  return mkApp2 (mkConst ``List.flatten [.zero]) (toTypeExpr Nat) (toExpr groups)
+
+private noncomputable def unsortedCodes : List ℕ := claimCodes% 0
+private noncomputable def firstHalf : List ℕ := claimCodes% 1
+private noncomputable def secondHalf : List ℕ := claimCodes% 2
+
+private theorem raw_codes : (allClaimsRanks batchParts).filterMap pack10 = unsortedCodes :=
+  listEqNat_eq (by decide +kernel)
+
+private theorem first_half :
+    fuelSort Nat.ble 14 (splitAlternating unsortedCodes).1 = firstHalf :=
+  listEqNat_eq (by decide +kernel)
+
+private theorem second_half :
+    fuelSort Nat.ble 14 (splitAlternating unsortedCodes).2 = secondHalf :=
+  listEqNat_eq (by decide +kernel)
+
+private theorem step (xs : List Nat) (h : 2 ≤ xs.length) :
+    fuelSort Nat.ble 15 xs =
+      fuelMerge Nat.ble (mergeBudget 14)
+        (fuelSort Nat.ble 14 (splitAlternating xs).1)
+        (fuelSort Nat.ble 14 (splitAlternating xs).2) := by
+  match xs with
+  | [] | [_] => simp at h
+  | _ :: _ :: _ => rfl
+
+private theorem merged_codes :
+    listEqNat (fuelMerge Nat.ble (mergeBudget 14) firstHalf secondHalf)
+      (candidateList.filterMap fun q => pack10 q.toList) = true := by decide +kernel
+
 private theorem sorted_claim_codes_bool :
     listEqNat
       (fuelSort Nat.ble 15 ((allClaimsRanks batchParts).filterMap pack10))
-      (candidateList.filterMap fun q => pack10 q.toList) = true := by rfl
+      (candidateList.filterMap fun q => pack10 q.toList) = true := by
+  have n : 2 ≤ unsortedCodes.length := by decide +kernel
+  rw [raw_codes,step _ n,first_half,second_half]
+  exact merged_codes
+
+end
 
 /-- Sorting all 15,850 packed claim codes across the 14 batches reproduces the 15,850-row canonical table. -/
 theorem sorted_claim_codes_eq_candidates :
