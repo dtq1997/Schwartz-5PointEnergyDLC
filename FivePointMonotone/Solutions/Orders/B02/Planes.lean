@@ -1,5 +1,6 @@
 import FivePointMonotone.Solutions.Orders.B02.Plain
 import FivePointMonotone.Solutions.Orders.B02.Gram
+import Mathlib.Data.List.Sort
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Planes
 open OrderCertificate Triple Batches.Sparse
@@ -39,51 +40,89 @@ private lemma compatible {a b : Row} (p : a.toList.Perm b.toList) :
   rw [update]
   exact p.symm.foldl_eq' (fun x _ y _ => commute k x y) z
 
-lemma push {a b : Array Row} {r s : Row} (h : Related w a b) (hr : Compatible w r s) :
-    Related w (a.push r) (b.push s) := by
+/-- Builders accumulate rows in reverse, so inserting the next row is constant time.
+Only the outermost interface reverses the result. -/
+def Rev (n : ℕ) (a : List Row) (b : Array Row) := Related n a.reverse.toArray b
+def keep (a : List Row) (r : Row) := if !r.isEmpty then r :: a else a
+
+lemma push {a : List Row} {b : Array Row} {r s : Row} (h : Rev w a b) (hr : Compatible w r s) :
+    Rev w (r :: a) (b.push s) := by
   have single : Related w #[r] #[s] := by
     refine ⟨rfl,?_⟩
     rintro (_|i)
     · exact hr
     · rw [getElem!_neg _ _ (by simp),getElem!_neg _ _ (by simp)]
       exact fun x => ⟨x,fun _ _ => rfl⟩
+  unfold Rev at *
   simpa using h.append single
 
-lemma copy {a b : Array Row} (h : Related w a b) (r : Row) :
-    Related w (addRow a r) (addRow b r) := by
-  unfold addRow
+lemma copy {a : List Row} {b : Array Row} (h : Rev w a b) (r : Row) :
+    Rev w (keep a r) (addRow b r) := by
+  unfold keep addRow
   split
   · exact push h (fun x => ⟨x,fun _ _ => rfl⟩)
   · exact h
 
-lemma fold {α : Type} (l : List α) {f g : Array Row → α → Array Row}
-    {a b : Array Row} (h : Related w a b)
-    (step : ∀ u v, Related w u v → ∀ x ∈ l, Related w (f u x) (g v x)) :
-    Related w (l.foldl f a) (l.foldl g b) := by
+lemma fold {α : Type} (l : List α) {f : List Row → α → List Row} {g : Array Row → α → Array Row}
+    {a : List Row} {b : Array Row} (h : Rev w a b)
+    (step : ∀ u v, Rev w u v → ∀ x ∈ l, Rev w (f u x) (g v x)) :
+    Rev w (l.foldl f a) (l.foldl g b) := by
   induction l generalizing a b with
   | nil => exact h
   | cons x xs ih =>
     exact ih (step a b h x List.mem_cons_self)
       (fun u v huv y hy => step u v huv y (List.mem_cons_of_mem x hy))
 
-lemma foldA {α : Type} (l : Array α) {f g : Array Row → α → Array Row}
-    {a b : Array Row} (h : Related w a b)
-    (step : ∀ u v, Related w u v → ∀ x ∈ l, Related w (f u x) (g v x)) :
-    Related w (l.foldl f a) (l.foldl g b) := by
+lemma foldA {α : Type} (l : Array α) {f : List Row → α → List Row} {g : Array Row → α → Array Row}
+    {a : List Row} {b : Array Row} (h : Rev w a b)
+    (step : ∀ u v, Rev w u v → ∀ x ∈ l, Rev w (f u x) (g v x)) :
+    Rev w (l.foldl f a) (l.foldl g b) := by
   rw [← Array.foldl_toList,← Array.foldl_toList]
   apply fold _ h
   simpa using step
 
 /-- The unnormalized left row will only need a full cancellation test
 when no pivot is available. -/
-def trim (rs : Array Row) (r : Row) :=
-  if !(collapse r).isEmpty then rs.push r else rs
+def live (r : Row) : Bool :=
+  r.toList.any fun t => t.2 != 0 && Batches.Sparse.coeff r.toList t.1 != 0
 
-lemma trim_ok {r s : Row} {a b : Array Row} (h : Related w a b) (p : r.toList.Perm s.toList) :
-    Related w (trim a r) (addRow b (normalized s)) := by
+lemma live_eq (r : Row) : live r = !(normalized r).isEmpty := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [live,List.any_eq_true,Bool.and_eq_true,bne_iff_ne,Bool.not_eq_true']
+  constructor
+  · rintro ⟨e,_,_,ne⟩
+    have h := (Batches.Sparse.mem r e.1 _).mpr ⟨rfl,ne⟩
+    cases he : (normalized r).isEmpty with
+    | false => rfl
+    | true => simp [Array.isEmpty_iff.mp he] at h
+  · intro h
+    by_contra neg
+    have zero (i : ℕ) : Batches.Sparse.coeff r.toList i = 0 := by
+      by_contra nz
+      have all (e : Entry) (he : e ∈ r.toList) : (if e.1 = i then e.2 else 0) = 0 := by
+        split
+        · rename_i eq
+          exact Classical.byContradiction (fun hn => neg ⟨e,he,hn,by rwa [eq]⟩)
+        · rfl
+      apply nz
+      unfold Batches.Sparse.coeff
+      rw [List.map_congr_left all]
+      simp
+    have hn : (normalized r).toList = [] := by
+      apply List.eq_nil_iff_forall_not_mem.mpr
+      rintro ⟨i,z⟩ hz
+      obtain ⟨he,ne⟩ := (Batches.Sparse.mem r i z).mp hz
+      exact ne (he.symm.trans (zero i))
+    have he : normalized r = #[] := Array.toList_inj.mp hn
+    simp [he] at h
+
+def trim (rs : List Row) (r : Row) := if live r then r :: rs else rs
+
+lemma trim_ok {r s : Row} {a : List Row} {b : Array Row} (h : Rev w a b) (p : r.toList.Perm s.toList) :
+    Rev w (trim a r) (addRow b (normalized s)) := by
   have eq : (normalized r).size = (normalized s).size := by simpa using (permute p).length_eq
   unfold trim addRow
-  rw [← Batches.Sparse.isEmpty]
+  rw [live_eq]
   have e : (normalized r).isEmpty = (normalized s).isEmpty := by
     apply Bool.eq_iff_iff.mpr
     rw [Array.isEmpty_iff_size_eq_zero,Array.isEmpty_iff_size_eq_zero,eq]
@@ -183,13 +222,13 @@ abbrev Find := Mask × Mask → Option ℕ
 def liftRow (idx : Find) (c d : Mask) (r : DistanceRow) : Row :=
   r.foldl (fun b (h,e,x) => Fast.insert idx b (if h == 0 then c else h) e d x) #[]
 
-def liftAll (ms : Array Mask) (idx : Find) : Array Row :=
+def collect (ms : Array Mask) (idx : Find) : List Row :=
   (distanceRows ms 1 5).foldl (fun a x =>
     let r := decoded ms x
     let hit := pivot r
     (choices ms r).foldl (fun a c => (proper ms).foldl (fun a d =>
       let row := liftRow idx c d r
-      if hit && (idx (c,d)).isSome then a.push row else trim a row) a) a) #[]
+      if hit && (idx (c,d)).isSome then row :: a else trim a row) a) a) []
 
 def hashed (ms : Array Mask) : Find := fun p => (table (nested ms)).get? p
 
@@ -203,10 +242,10 @@ lemma found (h : (hashed ms (c,d)).isSome = true) : (c,d) ∈ nested ms := by
     rw [← eq.2,getElem!_pos _ i eq.1]
     exact Array.getElem_mem _
 
-theorem liftAll_ok (w : ℕ) (ms : Array Mask) :
-    Related w (liftAll ms (hashed ms)) (distances ms) := by
-  unfold liftAll distances
-  apply foldA _ (Related.identity w #[])
+theorem collect_ok (w : ℕ) (ms : Array Mask) :
+    Rev w (collect ms (hashed ms)) (distances ms) := by
+  unfold collect distances
+  apply foldA _ (show Rev w [] #[] from Related.identity w #[])
   intro a b hab x _
   dsimp only
   have hp := decoded_perm ms x
@@ -235,24 +274,35 @@ theorem liftAll_ok (w : ℕ) (ms : Array Mask) :
     exact push hyz (compatible p)
   · exact trim_ok hyz p
 
+def liftAll (ms : Array Mask) (idx : Find) := (collect ms idx).reverse.toArray
+
+theorem liftAll_ok (w : ℕ) (ms : Array Mask) :
+    Related w (liftAll ms (hashed ms)) (distances ms) := collect_ok w ms
+
 
 /- The remaining rows use the same insertion primitive. Only the near
 and quadratic rows are normalized. Weak comparisons and equal faces
 retain their original test for literal emptiness, including zero entries. -/
 
-def eqFaces (ms : Array Mask) (go : Write) (q : RankOrder) (a : Array Row) :=
+def sortedFace (q : RankOrder) (e : ℕ) := (labels q e).insertionSort (· ≤ ·)
+
+lemma sortedFace_eq (q : RankOrder) (e : ℕ) : sortedFace q e = complement q e :=
+  (List.mergeSort_eq_insertionSort (fun a b : ℕ => a ≤ b) (labels q e)).symm
+
+def eqFaces (ms : Array Mask) (go : Write) (q : RankOrder) (a : List Row) :=
   (List.range 10).foldl (fun rs e => (later e 10).foldl (fun rs j =>
-    if complement q e == complement q j then
+    if sortedFace q e == sortedFace q j then
       ms.foldl (fun rs c => (proper ms).foldl (fun rs d =>
-        addRow rs (go (go #[] c e d 1) c j d (-1))) rs) rs
+        keep rs (go (go #[] c e d 1) c j d (-1))) rs) rs
     else rs) rs) a
 
-lemma faces_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) (q : RankOrder) :
-    Related w (eqFaces ms (put ms) q a) (faceRows ms q b) := by
+lemma faces_ok {a : List Row} {b : Array Row} (h : Rev w a b) (ms : Array Mask) (q : RankOrder) :
+    Rev w (eqFaces ms (put ms) q a) (faceRows ms q b) := by
   apply fold _ h
   intro r s hrs e _
   apply fold _ hrs
   intro u v huv j _
+  rw [sortedFace_eq,sortedFace_eq]
   split
   · apply foldA _ huv
     intro i k hik c _
@@ -266,14 +316,14 @@ def adjacent (ms : Array Mask) (go : Write) (s i j e : ℕ) : Row :=
     (exteriors s i j).foldl (fun r k =>
       if !hasEdge d (edge k s) then go r c e d (Triple.coeff i j k c) else r) r) r else r) #[]
 
-def neighbors (ms : Array Mask) (go : Write) (q : RankOrder) (a : Array Row) :=
+def neighbors (ms : Array Mask) (go : Write) (q : RankOrder) (a : List Row) :=
   vertices.foldl (fun rs s => edges.foldl (fun rs (i,j) =>
     if i != s && j != s && q[edge s i]! == q[edge s j]! then
       (List.range 10).foldl (fun rs e => trim rs (adjacent ms go s i j e)) rs
     else rs) rs) a
 
-lemma neighbors_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) (q : RankOrder) :
-    Related w (neighbors ms (put ms) q a) (nearRows ms q b) := by
+lemma neighbors_ok {a : List Row} {b : Array Row} (h : Rev w a b) (ms : Array Mask) (q : RankOrder) :
+    Rev w (neighbors ms (put ms) q a) (nearRows ms q b) := by
   apply fold _ h
   intro r t hrt s _
   apply fold _ hrt
@@ -285,11 +335,17 @@ lemma neighbors_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) (q : 
     exact trim_ok hxy (.refl _)
   · exact huv
 
-lemma pairs_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask)
-    {f g : Array Row → Mask → Mask → Array Row}
-    (step : ∀ u v, Related w u v → ∀ c d, Related w (f u c d) (g v c d)) :
-    Related w (eachPair ms a f) (eachPair ms b g) := by
-  unfold eachPair
+def pairs (ms : Array Mask) (init : List Row) (step : List Row → Mask → Mask → List Row) :=
+  let ds := proper ms
+  (List.range ds.size).foldl (fun rs i =>
+    let c := ds[i]!
+    if c != 0 then (later i ds.size).foldl (fun rs j => step rs c ds[j]!) rs else rs) init
+
+lemma pairs_ok {a : List Row} {b : Array Row} (h : Rev w a b) (ms : Array Mask)
+    {f : List Row → Mask → Mask → List Row} {g : Array Row → Mask → Mask → Array Row}
+    (step : ∀ u v, Rev w u v → ∀ c d, Rev w (f u c d) (g v c d)) :
+    Rev w (pairs ms a f) (eachPair ms b g) := by
+  unfold pairs eachPair
   apply fold _ h
   intro x y hxy i _
   dsimp only
@@ -301,12 +357,12 @@ lemma pairs_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask)
 
 def compare (go : Write) (c d : Mask) (e : Edge) := go (go #[] c e d 1) d e c (-1)
 
-def weak (ms : Array Mask) (go : Write) (a : Array Row) :=
-  eachPair ms a (fun rs c d => if subset c d then
-    (List.range 10).foldl (fun rs e => addRow rs (compare go c d e)) rs else rs)
+def weak (ms : Array Mask) (go : Write) (a : List Row) :=
+  pairs ms a (fun rs c d => if subset c d then
+    (List.range 10).foldl (fun rs e => keep rs (compare go c d e)) rs else rs)
 
-lemma weak_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) :
-    Related w (weak ms (put ms) a) (weakRows ms b) := by
+lemma weak_ok {a : List Row} {b : Array Row} (h : Rev w a b) (ms : Array Mask) :
+    Rev w (weak ms (put ms) a) (weakRows ms b) := by
   apply pairs_ok h
   intro u v huv c d
   split
@@ -315,18 +371,18 @@ lemma weak_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) :
     exact copy hxy _
   · exact huv
 
-def cap (ms : Array Mask) (go : Write) (a : Array Row) :=
+def cap (ms : Array Mask) (go : Write) (a : List Row) :=
   let k := 10 * (nested ms).size
   (List.range 10).foldl (fun rs e => (proper ms).foldl (fun rs d =>
-    rs.push ((go (go #[] full e d 5) 0 e d (-4)).push (k,-1))) rs) a
+    ((go (go #[] full e d 5) 0 e d (-4)).push (k,-1)) :: rs) rs) a
 
-def strict (ms : Array Mask) (go : Write) (a : Array Row) :=
+def strict (ms : Array Mask) (go : Write) (a : List Row) :=
   let k := 10 * (nested ms).size
-  eachPair ms (cap ms go a) (fun rs c d => (List.range 10).foldl (fun rs e =>
-    rs.push ((compare go c d e).push (k,-1))) rs)
+  pairs ms (cap ms go a) (fun rs c d => (List.range 10).foldl (fun rs e =>
+    ((compare go c d e).push (k,-1)) :: rs) rs)
 
-lemma strict_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) :
-    Related w (strict ms (put ms) a) (strongRows ms b) := by
+lemma strict_ok {a : List Row} {b : Array Row} (h : Rev w a b) (ms : Array Mask) :
+    Rev w (strict ms (put ms) a) (strongRows ms b) := by
   unfold strict cap strongRows capRows withSlack
   simp only [size_blocks]
   apply pairs_ok
@@ -344,14 +400,14 @@ def quadratic (ms : Array Mask) (go : Write) (z : List ℤ) (e : Edge) (d : Mask
   ms.foldl (fun r c => if c != 0 then go r c e d (-tally (weights z) c) else r)
     (go #[] 0 e d (z.sum*z.sum))
 
-def quadratics (ms : Array Mask) (go : Write) (quad : ℕ) (a : Array Row) :=
+def quadratics (ms : Array Mask) (go : Write) (quad : ℕ) (a : List Row) :=
   if quad > 0 then vectors.foldl (fun rs z => if useVector quad z then
     (List.range 10).foldl (fun rs e => (proper ms).foldl (fun rs d =>
       trim rs (quadratic ms go z e d)) rs) rs else rs) a
   else a
 
-lemma quad_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) (q : ℕ) :
-    Related w (quadratics ms (put ms) q a) (quadRows ms q b) := by
+lemma quad_ok {a : List Row} {b : Array Row} (h : Rev w a b) (ms : Array Mask) (q : ℕ) :
+    Rev w (quadratics ms (put ms) q a) (quadRows ms q b) := by
   unfold quadratics quadRows
   split
   · apply fold _ h
@@ -368,18 +424,20 @@ lemma quad_ok {a b : Array Row} (h : Related w a b) (ms : Array Mask) (q : ℕ) 
 def eqs (m : Model) (idx : Find) :=
   let ms := m.allowed
   let go := Fast.insert idx
-  let init := (Fast.raw ms go).toArray
-  match m.fixed with
-  | none => init
-  | some q => neighbors ms go q (eqFaces ms go q init)
+  let init := (Fast.raw ms go).reverse
+  let rows := match m.fixed with
+    | none => init
+    | some q => neighbors ms go q (eqFaces ms go q init)
+  rows.reverse.toArray
 
 def ineqs (m : Model) (idx : Find) :=
   let ms := m.allowed
   let go := Fast.insert idx
-  let init := if m.geometry then weak ms go (liftAll ms idx) else #[]
-  match m.strong with
-  | none => init
-  | some q => quadratics ms go q (strict ms go init)
+  let init := if m.geometry then weak ms go (collect ms idx) else []
+  let rows := match m.strong with
+    | none => init
+    | some q => quadratics ms go q (strict ms go init)
+  rows.reverse.toArray
 
 def directory (ms : Array Mask) := Fast.Directory.find (nested ms)
 
@@ -390,9 +448,9 @@ lemma directory_eq (ms : Array Mask) : directory ms = hashed ms := by
 theorem eqs_ok (w : ℕ) (m : Model) (hz : 0 ∈ m.allowed) :
     Related w (eqs m (directory m.allowed)) (equations m) := by
   rw [directory_eq]
-  have h : Related w (Fast.raw m.allowed (Fast.insert (hashed m.allowed))).toArray
+  have h : Rev w (Fast.raw m.allowed (Fast.insert (hashed m.allowed))).reverse
       (columns m.allowed (kernelRows m.allowed)) := by
-    rw [Pivots.numbering hz,← List.map_toArray]
+    rw [Rev,List.reverse_reverse,Pivots.numbering hz,← List.map_toArray]
     exact Related.normalize w _
   unfold eqs equations
   cases m.fixed with
@@ -403,11 +461,11 @@ theorem ineqs_ok (w : ℕ) (m : Model) :
     Related w (ineqs m (directory m.allowed)) (restrictions m) := by
   rw [directory_eq]
   let ms := m.allowed
-  have h : Related w (if m.geometry then weak ms (Fast.insert (hashed ms)) (liftAll ms (hashed ms)) else #[])
+  have h : Rev w (if m.geometry then weak ms (Fast.insert (hashed ms)) (collect ms (hashed ms)) else [])
       (if m.geometry then weakRows ms (distances ms) else #[]) := by
     split
-    · exact weak_ok (liftAll_ok _ _) _
-    · exact Related.identity _ _
+    · exact weak_ok (collect_ok _ _) _
+    · exact Related.identity w #[]
   unfold ineqs restrictions
   cases m.strong with
   | none => exact h
