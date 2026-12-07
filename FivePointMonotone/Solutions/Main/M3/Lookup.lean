@@ -47,7 +47,7 @@ def Certificate (q : RankOrder) : Prop :=
 
 /-- A lookup can use a new order without changing any coefficient or
 multiplier. Only the claim field is replaced, by a singleton. -/
-theorem lookup (proofs : ∀ ws ∈ packets, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w)
+theorem lookup (proofs : ∀ ws ∈ batchParts, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w)
     (q : RankOrder) (hq : eligible q = true) (hc : covered tables q = true) : Certificate q := by
   obtain ⟨ms,hm,hit⟩ := List.any_eq_true.mp hc
   rw [← tables_eq] at hm
@@ -88,7 +88,7 @@ theorem lookup (proofs : ∀ ws ∈ packets, ∀ w ∈ Ordinary.selected false w
 def Remaining : Prop :=
   ∀ q, eligible q = true → leftOver tables q = true → Certificate q
 
-theorem reduce (proofs : ∀ ws ∈ packets, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w)
+theorem reduce (proofs : ∀ ws ∈ batchParts, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w)
     (h : Remaining) : HighMinimumReduction := by
   apply m3_of_remaining
   intro q hq keep
@@ -97,12 +97,12 @@ theorem reduce (proofs : ∀ ws ∈ packets, ∀ w ∈ Ordinary.selected false w
   | false => exact h q hq (by simp [leftOver,e,keep])
 
 def LookupSpec : Prop :=
-  (∀ ws ∈ packets, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w) →
+  (∀ ws ∈ batchParts, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w) →
   ∀ q, eligible q = true → covered tables q = true →
     ∃ w : Witness, approvedModel w.model = true ∧
       checkWitness w = true ∧ ∃ a ∈ w.claims.toList, a.ranks = q
 def ReduceSpec : Prop :=
-  (∀ ws ∈ packets, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w) →
+  (∀ ws ∈ batchParts, ∀ w ∈ Ordinary.selected false ws, Endpoints.OnCuts w) →
     Remaining → HighMinimumReduction
 #audit_task lookup : LookupSpec
 #audit_task reduce : ReduceSpec

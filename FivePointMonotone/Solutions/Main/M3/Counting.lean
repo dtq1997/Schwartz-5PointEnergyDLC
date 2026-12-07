@@ -42,7 +42,7 @@ lemma rejected_bit (hk : k < raw.length) (a : Choice) :
 
 lemma in_file {m : ℕ} {p : RankOrder → Bool}
     (h : ∀ n (hn : n < raw.length), m.testBit n = p raw[n]) :
-    (Decimal.registered.filter p).length = pop 16 (accepted &&& m) := by
+    (candidateList.filter p).length = pop 16 (accepted &&& m) := by
   have he := Decimal.listed.trans (List.mergeSort_perm _ _)
   rw [(he.filter p).length_eq,List.filter_filter]
   have le' : raw.length ≤ 2^16 := by rw [raw_length]; decide

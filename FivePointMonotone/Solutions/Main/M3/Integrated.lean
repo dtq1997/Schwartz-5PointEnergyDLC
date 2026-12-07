@@ -25,7 +25,7 @@ theorem m3_remaining (expand : PrefixExpansion) (cov : Reduction.Remaining) :
 
 theorem m3_from_coverage (expand : PrefixExpansion) {payloads : List String}
     (cov : CoverageBy payloads) : HighMinimumReduction :=
-  m3_of_claims expand (Reduction.covered cov)
+  m3_of Orders.b03 Reduction.two Orders.b08 expand cov
 
 /-- Once the Gram comparison is made, only the surviving representatives
 need certificates. B07 supplies the expansion for either orientation. -/

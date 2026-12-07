@@ -52,26 +52,26 @@ def tables : List (List Mask) :=
    [0, 1, 3, 515, 771, 835, 851, 899, 903, 915, 919, 963, 979, 983, 991, 1023]]
 
 theorem tables_eq :
-    (packets.flatMap (Ordinary.selected false)).map (fun w => w.model.allowed.toList) = tables := by
+    (batchParts.flatMap (Ordinary.selected false)).map (fun w => w.model.allowed.toList) = tables := by
   rfl
 
 theorem size : tables.length = 37 := by decide +kernel
 
-theorem reusable : (Decimal.registered.filter (covered tables)).length = 11311 := by
+theorem reusable : (candidateList.filter (covered tables)).length = 11311 := by
   rw [Balance.in_file (m := hits tables) (fun _ h => hits_bit h _)]
   decide +kernel
 
-theorem remainder : (Decimal.registered.filter (leftOver tables)).length = 2770 := by
+theorem remainder : (candidateList.filter (leftOver tables)).length = 2770 := by
   rw [Balance.in_file (m := wide ^^^ (hits tables ||| anyOf Balance.choices Balance.rejected))
     (fun _ h => leftOver_bit h _)]
   decide +kernel
 
 def TablesSpec : Prop :=
-  (packets.flatMap (Ordinary.selected false)).map (fun w => w.model.allowed.toList) = tables
+  (batchParts.flatMap (Ordinary.selected false)).map (fun w => w.model.allowed.toList) = tables
 def FitSpec : Prop := ∀ (ms : List Mask) (q : RankOrder),
   fits ms q = true ↔ ∀ c ∈ chain q, c ∈ ms
-def CountSpec : Prop := (Decimal.registered.filter (covered tables)).length = 11311
-def BothSpec : Prop := (Decimal.registered.filter (leftOver tables)).length = 2770
+def CountSpec : Prop := (candidateList.filter (covered tables)).length = 11311
+def BothSpec : Prop := (candidateList.filter (leftOver tables)).length = 2770
 #audit_task tables_eq : TablesSpec
 #audit_task fits_iff : FitSpec
 #audit_task reusable : CountSpec

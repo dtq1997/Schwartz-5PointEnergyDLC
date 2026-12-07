@@ -7,15 +7,27 @@ import FivePointMonotone.Solutions.Main.M2
 import FivePointMonotone.Solutions.Main.M3.Integrated
 import FivePointMonotone.Verification.TaskAudit
 
-/- This file assembles independently submitted proofs. In particular, the
-candidate list and all fourteen arrays are compared in Orders.Integration.
-No assumption about the JSON parser occurs in these implications. -/
+/- Apply the submitted proofs to the shared typed inputs. -/
 namespace FivePointMonotone.Solutions.Joint
 open FivePointMonotone.Foundation FivePointMonotone.Main FivePointMonotone.OrderCertificate
 open FivePointMonotone.Solutions.Foundation FivePointMonotone.Solutions.Main
 open FivePointMonotone.Solutions.Orders Batches
 
 set_option Elab.async false
+
+/-- After the fixed input migration, the high-degree theorem follows
+from precisely the residuals requested in B02. -/
+theorem high_of_table (h : ThreeFactorResiduals) : HighMinimumReduction :=
+  m3_conditional b03 b04 (Integration.three_coverage h) b08
+
+theorem halfline_of_table (h : ThreeFactorResiduals) : PositiveHalfLineClassification :=
+  m2_of (high_of_table h)
+
+def HighTable : Prop := ThreeFactorResiduals → HighMinimumReduction
+def HalfTable : Prop := ThreeFactorResiduals → PositiveHalfLineClassification
+#audit_task high_of_table : HighTable
+#audit_task halfline_of_table : HalfTable
+#print axioms high_of_table
 
 theorem high_of_remaining (cov : Reduction.Remaining) : HighMinimumReduction :=
   m3_of_remaining cov
@@ -25,10 +37,10 @@ theorem halfline_of_remaining (cov : Reduction.Remaining) : PositiveHalfLineClas
 
 /-- The original integer check, restricted to one claim of the witness.
 The model and all signed multipliers are unchanged. -/
-def single (w : Witness) (p : Claim) : Witness := {w with claims := #[p]}
+def single (w : Witness) (p : Claim) : Witness := {w with «claims» := #[p]}
 
 def Needed : Prop :=
-  ∀ ws ∈ packets, ∀ w ∈ ws.toList, ∀ p ∈ w.claims.toList,
+  ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, ∀ p ∈ w.claims.toList,
     Balance.ruledOut p.ranks = false → PositiveResidual (single w p)
 
 private def Prepared (ws : Array Witness) : Prop :=
@@ -41,8 +53,8 @@ private lemma prepare {ws : Array Witness} {n k : ℕ} (h : Inventory ws n k)
   have ok := List.all_eq_true.mp ((Array.all_toList).trans h.2.2) w hw
   exact ⟨(Bool.and_eq_true_iff.mp ok).1,d w hw⟩
 
-private theorem prepared : ∀ ws ∈ packets, Prepared ws := by
-  simp only [packets,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+private theorem prepared : ∀ ws ∈ batchParts, Prepared ws := by
+  simp only [batchParts,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   exact ⟨prepare inventory01 scope01,
     prepare inventory02 scope02,
     prepare inventory03 scope03,
@@ -70,8 +82,7 @@ when passing the singleton to B05 and the geometric lifts. -/
 theorem remaining (h : Needed) : Reduction.Remaining := by
   intro q hq keep
   obtain ⟨ws,hs,w,hw,p,hp,rfl⟩ :=
-    every_candidate_claimed q ((Integration.index.2.2 q).mp hq)
-  rw [← Integration.sameBatches] at hs
+    every_candidate_claimed q ((b01.2.2 q).mp hq)
   obtain ⟨ok,scope⟩ := prepared ws hs w hw
   have dom : ∀ c ∈ (single w p).claims.toList, within (single w p).model c = true := by
     simpa only [single,List.toList_toArray,List.forall_mem_singleton] using scope p hp
@@ -87,7 +98,7 @@ theorem halfline (h : Needed) : PositiveHalfLineClassification :=
 /-- A geometric use of the data only needs the surviving claims of
 three-factor models. Keep the original model and every signed weight. -/
 def ThreeNeeded : Prop :=
-  ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = true →
+  ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, w.model.three = true →
     ∀ p ∈ w.claims.toList, Balance.ruledOut p.ranks = false →
       PositiveResidual (single w p)
 
