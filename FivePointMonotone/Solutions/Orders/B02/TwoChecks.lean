@@ -26,8 +26,8 @@ macro_rules
     `(tactic| exact positive (i := $i) (by decide +kernel) (by decide +kernel)
         (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
-theorem tested01 : Part w01 3 53 := by
-  have list : selected w01 = [w01[91]!, w01[95]!, w01[100]!] := by rfl
+theorem tested01 : Part batch01Witnesses 3 53 := by
+  have list : selected batch01Witnesses = [batch01Witnesses[91]!, batch01Witnesses[95]!, batch01Witnesses[100]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -37,8 +37,8 @@ theorem tested01 : Part w01 3 53 := by
   · empty_cut 154
   · empty_cut 110
 
-theorem tested02 : Part w02 2 2 := by
-  have list : selected w02 = [w02[100]!, w02[103]!] := by rfl
+theorem tested02 : Part batch02Witnesses 2 2 := by
+  have list : selected batch02Witnesses = [batch02Witnesses[100]!, batch02Witnesses[103]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -47,15 +47,15 @@ theorem tested02 : Part w02 2 2 := by
   · empty_cut 110
   · empty_cut 100
 
-theorem tested03 : Part w03 0 0 := by
-  have list : selected w03 = [] := by rfl
+theorem tested03 : Part batch03Witnesses 0 0 := by
+  have list : selected batch03Witnesses = [] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp
 
-theorem tested04 : Part w04 2 46 := by
-  have list : selected w04 = [w04[92]!, w04[104]!] := by rfl
+theorem tested04 : Part batch04Witnesses 2 46 := by
+  have list : selected batch04Witnesses = [batch04Witnesses[92]!, batch04Witnesses[104]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -64,16 +64,16 @@ theorem tested04 : Part w04 2 46 := by
   · empty_cut 170
   · empty_cut 100
 
-theorem tested05 : Part w05 1 2 := by
-  have list : selected w05 = [w05[104]!] := by rfl
+theorem tested05 : Part batch05Witnesses 1 2 := by
+  have list : selected batch05Witnesses = [batch05Witnesses[104]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   · empty_cut 109
 
-theorem tested06 : Part w06 2 8 := by
-  have list : selected w06 = [w06[93]!, w06[106]!] := by rfl
+theorem tested06 : Part batch06Witnesses 2 8 := by
+  have list : selected batch06Witnesses = [batch06Witnesses[93]!, batch06Witnesses[106]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -82,38 +82,38 @@ theorem tested06 : Part w06 2 8 := by
   · empty_cut 174
   · empty_cut 99
 
-theorem tested07 : Part w07 1 2 := by
-  have list : selected w07 = [w07[102]!] := by rfl
+theorem tested07 : Part batch07Witnesses 1 2 := by
+  have list : selected batch07Witnesses = [batch07Witnesses[102]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   · empty_cut 119
 
-theorem tested08 : Part w08 0 0 := by
-  have list : selected w08 = [] := by rfl
+theorem tested08 : Part batch08Witnesses 0 0 := by
+  have list : selected batch08Witnesses = [] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp
 
-theorem tested09 : Part w09 1 1 := by
-  have list : selected w09 = [w09[107]!] := by rfl
+theorem tested09 : Part batch09Witnesses 1 1 := by
+  have list : selected batch09Witnesses = [batch09Witnesses[107]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   · empty_cut 99
 
-theorem tested10 : Part w10 0 0 := by
-  have list : selected w10 = [] := by rfl
+theorem tested10 : Part batch10Witnesses 0 0 := by
+  have list : selected batch10Witnesses = [] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp
 
-theorem tested11 : Part w11 2 2 := by
-  have list : selected w11 = [w11[104]!, w11[106]!] := by rfl
+theorem tested11 : Part batch11Witnesses 2 2 := by
+  have list : selected batch11Witnesses = [batch11Witnesses[104]!, batch11Witnesses[106]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -122,23 +122,23 @@ theorem tested11 : Part w11 2 2 := by
   · empty_cut 100
   · empty_cut 90
 
-theorem tested12 : Part w12 1 455 := by
-  have list : selected w12 = [w12[57]!] := by rfl
+theorem tested12 : Part batch12Witnesses 1 455 := by
+  have list : selected batch12Witnesses = [batch12Witnesses[57]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   · empty_cut 239
 
-theorem tested13 : Part w13 0 0 := by
-  have list : selected w13 = [] := by rfl
+theorem tested13 : Part batch13Witnesses 0 0 := by
+  have list : selected batch13Witnesses = [] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
   simp
 
-theorem tested14 : Part w14 2 61 := by
-  have list : selected w14 = [w14[94]!, w14[104]!] := by rfl
+theorem tested14 : Part batch14Witnesses 2 61 := by
+  have list : selected batch14Witnesses = [batch14Witnesses[94]!, batch14Witnesses[104]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -147,9 +147,9 @@ theorem tested14 : Part w14 2 61 := by
   · empty_cut 170
   · empty_cut 109
 
-theorem counts : (packets.map fun ws => (selected ws).length).sum = 17 ∧
-    (packets.map fun ws => ((selected ws).map fun w => w.claims.size).sum).sum = 632 := by
-  simp only [packets,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
+theorem counts : (batchParts.map fun ws => (selected ws).length).sum = 17 ∧
+    (batchParts.map fun ws => ((selected ws).map fun w => w.claims.size).sum).sum = 632 := by
+  simp only [batchParts,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
     tested01.1,tested01.2.1,
     tested02.1,tested02.2.1,
     tested03.1,tested03.2.1,
@@ -166,9 +166,9 @@ theorem counts : (packets.map fun ws => (selected ws).length).sum = 17 ∧
     tested14.1,tested14.2.1]
   decide
 
-theorem geometric : ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = false →
+theorem geometric : ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, w.model.three = false →
     w.model.geometry = true → PositiveResidual w := by
-  simp only [packets,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+  simp only [batchParts,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   exact ⟨passes tested01,
     passes tested02,
     passes tested03,
@@ -184,7 +184,7 @@ theorem geometric : ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = fal
     passes tested13,
     passes tested14⟩
 
-theorem complete : ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = false →
+theorem complete : ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, w.model.three = false →
     PositiveResidual w := by
   intro ws hs w hw ht
   cases e : w.model.geometry with
@@ -192,7 +192,7 @@ theorem complete : ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = fals
   | false => exact Gram.nongeometric ws hs w hw (by simp [ht,e])
 
 private theorem from_inventory {ws : Array Witness} {n k : ℕ}
-    (inv : Inventory ws n k) (dom : InScope ws) (hs : ws ∈ packets) :
+    (inv : Inventory ws n k) (dom : InScope ws) (hs : ws ∈ batchParts) :
     ∀ w ∈ ws.toList, w.model.three = false →
       approvedModel w.model = true ∧ checkWitness w = true := by
   intro w hw ht
@@ -202,11 +202,11 @@ private theorem from_inventory {ws : Array Witness} {n k : ℕ}
 
 /-- An unconditional result about the original checker on the typed
 witnesses, including its model guard, multiplier checks and all claims. -/
-theorem accepted : ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = false →
+theorem accepted : ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, w.model.three = false →
     approvedModel w.model = true ∧ checkWitness w = true := by
   intro ws hs
   have mem := hs
-  simp only [packets,List.mem_cons,List.not_mem_nil,or_false] at mem
+  simp only [batchParts,List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact from_inventory inventory01 scope01 hs
   · exact from_inventory inventory02 scope02 hs
@@ -223,10 +223,7 @@ theorem accepted : ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = fals
   · exact from_inventory inventory13 scope13 hs
   · exact from_inventory inventory14 scope14 hs
 
-def ThreeResiduals : Prop :=
-  ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = true → PositiveResidual w
-
-theorem reduced : Residuals ↔ ThreeResiduals := by
+theorem reduced : Residuals ↔ ThreeFactorResiduals := by
   refine ⟨fun h ws hs w hw _ => h ws hs w hw,?_⟩
   intro h ws hs w hw
   cases e : w.model.three with

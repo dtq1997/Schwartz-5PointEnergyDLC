@@ -57,59 +57,59 @@ set_option Elab.async false
 set_option maxRecDepth 8192
 set_option maxHeartbeats 240000000
 
-theorem scope01 : InScope w01 := by
+theorem scope01 : InScope batch01Witnesses := by
   apply inScope inventory01
   scan_claims 0 to 1191
 
-theorem scope02 : InScope w02 := by
+theorem scope02 : InScope batch02Witnesses := by
   apply inScope inventory02
   scan_claims 0 to 518
 
-theorem scope03 : InScope w03 := by
+theorem scope03 : InScope batch03Witnesses := by
   apply inScope inventory03
   scan_claims 0 to 3158
 
-theorem scope04 : InScope w04 := by
+theorem scope04 : InScope batch04Witnesses := by
   apply inScope inventory04
   scan_claims 0 to 376
 
-theorem scope05 : InScope w05 := by
+theorem scope05 : InScope batch05Witnesses := by
   apply inScope inventory05
   scan_claims 0 to 725
 
-theorem scope06 : InScope w06 := by
+theorem scope06 : InScope batch06Witnesses := by
   apply inScope inventory06
   scan_claims 0 to 453
 
-theorem scope07 : InScope w07 := by
+theorem scope07 : InScope batch07Witnesses := by
   apply inScope inventory07
   scan_claims 0 to 2387
 
-theorem scope08 : InScope w08 := by
+theorem scope08 : InScope batch08Witnesses := by
   apply inScope inventory08
   scan_claims 0 to 1187
 
-theorem scope09 : InScope w09 := by
+theorem scope09 : InScope batch09Witnesses := by
   apply inScope inventory09
   scan_claims 0 to 2164
 
-theorem scope10 : InScope w10 := by
+theorem scope10 : InScope batch10Witnesses := by
   apply inScope inventory10
   scan_claims 0 to 1002
 
-theorem scope11 : InScope w11 := by
+theorem scope11 : InScope batch11Witnesses := by
   apply inScope inventory11
   scan_claims 0 to 360
 
-theorem scope12 : InScope w12 := by
+theorem scope12 : InScope batch12Witnesses := by
   apply inScope inventory12
   scan_claims 0 to 781
 
-theorem scope13 : InScope w13 := by
+theorem scope13 : InScope batch13Witnesses := by
   apply inScope inventory13
   scan_claims 0 to 582
 
-theorem scope14 : InScope w14 := by
+theorem scope14 : InScope batch14Witnesses := by
   apply inScope inventory14
   scan_claims 0 to 966
 

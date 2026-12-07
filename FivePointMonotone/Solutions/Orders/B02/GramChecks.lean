@@ -2,6 +2,8 @@ import FivePointMonotone.Solutions.Orders.B02.Gram
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Gram
 
+open OrderCertificate
+
 /- All two-factor witnesses without additional geometric inequalities.
 The test uses the original signed weights, whether or not the model
 also lists the (unused) stress rows. -/
@@ -46,10 +48,10 @@ macro_rules
                scan_diff 0 to $k))
 
 
-theorem tested01 : Part w01 7 14 := by
-  have list : selected w01 =
-    [w01[116]!, w01[117]!, w01[118]!, w01[119]!, w01[120]!,
-      w01[121]!, w01[122]!] := by rfl
+theorem tested01 : Part batch01Witnesses 7 14 := by
+  have list : selected batch01Witnesses =
+    [batch01Witnesses[116]!, batch01Witnesses[117]!, batch01Witnesses[118]!, batch01Witnesses[119]!, batch01Witnesses[120]!,
+      batch01Witnesses[121]!, batch01Witnesses[122]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -63,10 +65,10 @@ theorem tested01 : Part w01 7 14 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested02 : Part w02 7 13 := by
-  have list : selected w02 =
-    [w02[116]!, w02[117]!, w02[118]!, w02[119]!, w02[120]!,
-      w02[121]!, w02[122]!] := by rfl
+theorem tested02 : Part batch02Witnesses 7 13 := by
+  have list : selected batch02Witnesses =
+    [batch02Witnesses[116]!, batch02Witnesses[117]!, batch02Witnesses[118]!, batch02Witnesses[119]!, batch02Witnesses[120]!,
+      batch02Witnesses[121]!, batch02Witnesses[122]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -80,10 +82,10 @@ theorem tested02 : Part w02 7 13 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested03 : Part w03 6 341 := by
-  have list : selected w03 =
-    [w03[109]!, w03[118]!, w03[119]!, w03[120]!, w03[121]!,
-      w03[122]!] := by rfl
+theorem tested03 : Part batch03Witnesses 6 341 := by
+  have list : selected batch03Witnesses =
+    [batch03Witnesses[109]!, batch03Witnesses[118]!, batch03Witnesses[119]!, batch03Witnesses[120]!, batch03Witnesses[121]!,
+      batch03Witnesses[122]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -96,10 +98,10 @@ theorem tested03 : Part w03 6 341 := by
   · check_gram 2
   · check_gram 1
 
-theorem tested04 : Part w04 7 26 := by
-  have list : selected w04 =
-    [w04[114]!, w04[118]!, w04[119]!, w04[120]!, w04[121]!,
-      w04[122]!, w04[123]!] := by rfl
+theorem tested04 : Part batch04Witnesses 7 26 := by
+  have list : selected batch04Witnesses =
+    [batch04Witnesses[114]!, batch04Witnesses[118]!, batch04Witnesses[119]!, batch04Witnesses[120]!, batch04Witnesses[121]!,
+      batch04Witnesses[122]!, batch04Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -113,10 +115,10 @@ theorem tested04 : Part w04 7 26 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested05 : Part w05 8 38 := by
-  have list : selected w05 =
-    [w05[114]!, w05[117]!, w05[118]!, w05[119]!, w05[120]!,
-      w05[121]!, w05[122]!, w05[123]!] := by rfl
+theorem tested05 : Part batch05Witnesses 8 38 := by
+  have list : selected batch05Witnesses =
+    [batch05Witnesses[114]!, batch05Witnesses[117]!, batch05Witnesses[118]!, batch05Witnesses[119]!, batch05Witnesses[120]!,
+      batch05Witnesses[121]!, batch05Witnesses[122]!, batch05Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -131,10 +133,10 @@ theorem tested05 : Part w05 8 38 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested06 : Part w06 8 15 := by
-  have list : selected w06 =
-    [w06[116]!, w06[117]!, w06[118]!, w06[119]!, w06[120]!,
-      w06[121]!, w06[122]!, w06[123]!] := by rfl
+theorem tested06 : Part batch06Witnesses 8 15 := by
+  have list : selected batch06Witnesses =
+    [batch06Witnesses[116]!, batch06Witnesses[117]!, batch06Witnesses[118]!, batch06Witnesses[119]!, batch06Witnesses[120]!,
+      batch06Witnesses[121]!, batch06Witnesses[122]!, batch06Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -149,10 +151,10 @@ theorem tested06 : Part w06 8 15 := by
   · check_gram 1
   · check_gram 2
 
-theorem tested07 : Part w07 6 2140 := by
-  have list : selected w07 =
-    [w07[100]!, w07[118]!, w07[119]!, w07[120]!, w07[121]!,
-      w07[122]!] := by rfl
+theorem tested07 : Part batch07Witnesses 6 2140 := by
+  have list : selected batch07Witnesses =
+    [batch07Witnesses[100]!, batch07Witnesses[118]!, batch07Witnesses[119]!, batch07Witnesses[120]!, batch07Witnesses[121]!,
+      batch07Witnesses[122]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -165,10 +167,10 @@ theorem tested07 : Part w07 6 2140 := by
   · check_gram 2
   · check_gram 1
 
-theorem tested08 : Part w08 9 844 := by
-  have list : selected w08 =
-    [w08[105]!, w08[108]!, w08[117]!, w08[118]!, w08[119]!,
-      w08[120]!, w08[121]!, w08[122]!, w08[123]!] := by rfl
+theorem tested08 : Part batch08Witnesses 9 844 := by
+  have list : selected batch08Witnesses =
+    [batch08Witnesses[105]!, batch08Witnesses[108]!, batch08Witnesses[117]!, batch08Witnesses[118]!, batch08Witnesses[119]!,
+      batch08Witnesses[120]!, batch08Witnesses[121]!, batch08Witnesses[122]!, batch08Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -184,10 +186,10 @@ theorem tested08 : Part w08 9 844 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested09 : Part w09 9 1074 := by
-  have list : selected w09 =
-    [w09[106]!, w09[114]!, w09[117]!, w09[118]!, w09[119]!,
-      w09[120]!, w09[121]!, w09[122]!, w09[123]!] := by rfl
+theorem tested09 : Part batch09Witnesses 9 1074 := by
+  have list : selected batch09Witnesses =
+    [batch09Witnesses[106]!, batch09Witnesses[114]!, batch09Witnesses[117]!, batch09Witnesses[118]!, batch09Witnesses[119]!,
+      batch09Witnesses[120]!, batch09Witnesses[121]!, batch09Witnesses[122]!, batch09Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -203,10 +205,10 @@ theorem tested09 : Part w09 9 1074 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested10 : Part w10 7 47 := by
-  have list : selected w10 =
-    [w10[114]!, w10[118]!, w10[119]!, w10[120]!, w10[121]!,
-      w10[122]!, w10[123]!] := by rfl
+theorem tested10 : Part batch10Witnesses 7 47 := by
+  have list : selected batch10Witnesses =
+    [batch10Witnesses[114]!, batch10Witnesses[118]!, batch10Witnesses[119]!, batch10Witnesses[120]!, batch10Witnesses[121]!,
+      batch10Witnesses[122]!, batch10Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -220,10 +222,10 @@ theorem tested10 : Part w10 7 47 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested11 : Part w11 7 11 := by
-  have list : selected w11 =
-    [w11[117]!, w11[118]!, w11[119]!, w11[120]!, w11[121]!,
-      w11[122]!, w11[123]!] := by rfl
+theorem tested11 : Part batch11Witnesses 7 11 := by
+  have list : selected batch11Witnesses =
+    [batch11Witnesses[117]!, batch11Witnesses[118]!, batch11Witnesses[119]!, batch11Witnesses[120]!, batch11Witnesses[121]!,
+      batch11Witnesses[122]!, batch11Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -237,10 +239,10 @@ theorem tested11 : Part w11 7 11 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested12 : Part w12 7 14 := by
-  have list : selected w12 =
-    [w12[117]!, w12[118]!, w12[119]!, w12[120]!, w12[121]!,
-      w12[122]!, w12[123]!] := by rfl
+theorem tested12 : Part batch12Witnesses 7 14 := by
+  have list : selected batch12Witnesses =
+    [batch12Witnesses[117]!, batch12Witnesses[118]!, batch12Witnesses[119]!, batch12Witnesses[120]!, batch12Witnesses[121]!,
+      batch12Witnesses[122]!, batch12Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -254,10 +256,10 @@ theorem tested12 : Part w12 7 14 := by
   · check_gram 1
   · check_gram 1
 
-theorem tested13 : Part w13 6 342 := by
-  have list : selected w13 =
-    [w13[109]!, w13[118]!, w13[119]!, w13[120]!, w13[121]!,
-      w13[122]!] := by rfl
+theorem tested13 : Part batch13Witnesses 6 342 := by
+  have list : selected batch13Witnesses =
+    [batch13Witnesses[109]!, batch13Witnesses[118]!, batch13Witnesses[119]!, batch13Witnesses[120]!, batch13Witnesses[121]!,
+      batch13Witnesses[122]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -270,10 +272,10 @@ theorem tested13 : Part w13 6 342 := by
   · check_gram 2
   · check_gram 1
 
-theorem tested14 : Part w14 8 351 := by
-  have list : selected w14 =
-    [w14[110]!, w14[112]!, w14[118]!, w14[119]!, w14[120]!,
-      w14[121]!, w14[122]!, w14[123]!] := by rfl
+theorem tested14 : Part batch14Witnesses 8 351 := by
+  have list : selected batch14Witnesses =
+    [batch14Witnesses[110]!, batch14Witnesses[112]!, batch14Witnesses[118]!, batch14Witnesses[119]!, batch14Witnesses[120]!,
+      batch14Witnesses[121]!, batch14Witnesses[122]!, batch14Witnesses[123]!] := by rfl
   unfold Part
   rw [list]
   refine ⟨by decide +kernel,by decide +kernel,?_⟩
@@ -289,9 +291,9 @@ theorem tested14 : Part w14 8 351 := by
   · check_gram 1
 
 /-- The number of witnesses and the number of claims discharged here. -/
-theorem counts : (packets.map fun ws => (selected ws).length).sum = 102 ∧
-    (packets.map fun ws => ((selected ws).map fun w => w.claims.size).sum).sum = 5270 := by
-  simp only [packets,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
+theorem counts : (batchParts.map fun ws => (selected ws).length).sum = 102 ∧
+    (batchParts.map fun ws => ((selected ws).map fun w => w.claims.size).sum).sum = 5270 := by
+  simp only [batchParts,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
     tested01.1,tested01.2.1,
     tested02.1,tested02.2.1,
     tested03.1,tested03.2.1,
@@ -308,9 +310,9 @@ theorem counts : (packets.map fun ws => (selected ws).length).sum = 102 ∧
     tested14.1,tested14.2.1]
   decide
 
-theorem nongeometric : ∀ ws ∈ packets, ∀ w ∈ ws.toList,
+theorem nongeometric : ∀ ws ∈ batchParts, ∀ w ∈ ws.toList,
     (w.model.three || w.model.geometry) = false → PositiveResidual w := by
-  simp only [packets,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+  simp only [batchParts,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   exact ⟨passes tested01 scope01,
     passes tested02 scope02,
     passes tested03 scope03,
@@ -327,7 +329,7 @@ theorem nongeometric : ∀ ws ∈ packets, ∀ w ∈ ws.toList,
     passes tested14 scope14⟩
 
 def RemainingResiduals : Prop :=
-  ∀ ws ∈ packets, ∀ w ∈ ws.toList,
+  ∀ ws ∈ batchParts, ∀ w ∈ ws.toList,
     (w.model.three || w.model.geometry) = true → PositiveResidual w
 
 theorem reduced : Residuals ↔ RemainingResiduals := by

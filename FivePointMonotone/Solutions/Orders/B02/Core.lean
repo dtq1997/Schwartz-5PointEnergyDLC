@@ -1,5 +1,4 @@
 import FivePointMonotone.Solutions.Orders.B02.Domain
-import FivePointMonotone.Solutions.Orders.B02.Residual
 
 namespace FivePointMonotone.Solutions.Orders
 
@@ -7,6 +6,8 @@ open OrderCertificate
 
 namespace Batches
 
+/-- The remaining arithmetic for one witness. Each claim may use a
+different strictly positive coordinate of the same nonnegative residual. -/
 private def positive (s : System) (r : Array ℤ) : Array Axis :=
   (Array.range s.axes.size).filterMap fun i =>
     if r[i]! > (0 : ℤ) then some s.axes[i]! else none
@@ -87,23 +88,20 @@ theorem witness_iff {w : Witness} (ok : approvedModel w.model = true)
 
 /-- The two kernel-checked parts of a batch discharge all non-arithmetic
 tests. The equivalence also lets an accepted batch justify its residuals. -/
-theorem batch_iff {s : String} {ws : Array Witness} {n k : ℕ}
-    (read : decodeBatch s = .ok ws) (inv : Inventory ws n k) (dom : InScope ws) :
-    BatchAcceptance s n k ↔ ∀ w ∈ ws.toList, PositiveResidual w := by
-  simp only [BatchAcceptance,read,Except.ok.injEq,exists_eq_left',inv.1,inv.2.1,eq_self,true_and]
+theorem batch_iff {ws : Array Witness} {n k : ℕ}
+    (inv : Inventory ws n k) (dom : InScope ws) :
+    BatchSpec ws n k ↔ ∀ w ∈ ws.toList, PositiveResidual w := by
+  simp only [BatchSpec,inv.1,inv.2.1,eq_self,true_and]
   refine forall_congr' fun w => forall_congr' fun hw => ?_
   have h := List.all_eq_true.mp ((Array.all_toList).trans inv.2.2) w hw
   simp only [Bool.and_eq_true,Bool.not_eq_true'] at h
   obtain ⟨ok,ne⟩ := h
   simp only [witness_iff ok ne (dom w hw),ok,eq_self,true_and]
 
-noncomputable def packets : List (Array Witness) :=
-  [w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14]
-
 /-- Both totals follow from the individual inventories. -/
-theorem totals : (packets.map Array.size).sum = 1731 ∧
-    (packets.map fun ws => (ws.toList.map fun w => w.claims.size).sum).sum = 15850 := by
-  simp only [packets,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
+theorem totals : (batchParts.map Array.size).sum = 1731 ∧
+    (batchParts.map fun ws => (ws.toList.map fun w => w.claims.size).sum).sum = 15850 := by
+  simp only [batchParts,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
     inventory01.1,inventory01.2.1, inventory02.1,inventory02.2.1, inventory03.1,inventory03.2.1,
     inventory04.1,inventory04.2.1, inventory05.1,inventory05.2.1, inventory06.1,inventory06.2.1,
     inventory07.1,inventory07.2.1, inventory08.1,inventory08.2.1, inventory09.1,inventory09.2.1,
@@ -111,9 +109,7 @@ theorem totals : (packets.map Array.size).sum = 1731 ∧
     inventory13.1,inventory13.2.1, inventory14.1,inventory14.2.1]
   decide
 
-def Readback : Prop := coveragePayloads.map decodeBatch = packets.map Except.ok
-
-def Residuals : Prop := ∀ ws ∈ packets, ∀ w ∈ ws.toList, PositiveResidual w
+def Residuals : Prop := ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, PositiveResidual w
 
 end Batches
 end FivePointMonotone.Solutions.Orders
