@@ -1,46 +1,8 @@
 import FivePointMonotone.TaskStatements.Coverage
-import FivePointMonotone.Solutions.Orders.BatchData.Quote
-import FivePointMonotone.Solutions.Orders.BatchData.Index
-import FivePointMonotone.Solutions.Orders.BatchData.B02_01
-import FivePointMonotone.Solutions.Orders.BatchData.B02_02
-import FivePointMonotone.Solutions.Orders.BatchData.B02_03
-import FivePointMonotone.Solutions.Orders.BatchData.B02_04
-import FivePointMonotone.Solutions.Orders.BatchData.B02_05
-import FivePointMonotone.Solutions.Orders.BatchData.B02_06
-import FivePointMonotone.Solutions.Orders.BatchData.B02_07
-import FivePointMonotone.Solutions.Orders.BatchData.B02_08
-import FivePointMonotone.Solutions.Orders.BatchData.B02_09
-import FivePointMonotone.Solutions.Orders.BatchData.B02_10
-import FivePointMonotone.Solutions.Orders.BatchData.B02_11
-import FivePointMonotone.Solutions.Orders.BatchData.B02_12
-import FivePointMonotone.Solutions.Orders.BatchData.B02_13
-import FivePointMonotone.Solutions.Orders.BatchData.B02_14
 
 namespace FivePointMonotone.Solutions.Orders
 
-open FivePointMonotone
-open FivePointMonotone.OrderCertificate
-
-/-- The 14 fixed witness batches in the exact order of `coveragePayloads`. -/
-noncomputable def batchParts : List (Array Witness) :=
-  [batch01Witnesses, batch02Witnesses, batch03Witnesses, batch04Witnesses, batch05Witnesses, batch06Witnesses, batch07Witnesses, batch08Witnesses, batch09Witnesses, batch10Witnesses, batch11Witnesses, batch12Witnesses, batch13Witnesses, batch14Witnesses]
-
-/-- Decoded specification counterpart of `AllBatchesAccepted` (`B02`). -/
-structure AllBatchesSpec : Prop where
-  accepted01 : BatchSpec batch01Witnesses 123 1191
-  accepted02 : BatchSpec batch02Witnesses 123 518
-  accepted03 : BatchSpec batch03Witnesses 123 3158
-  accepted04 : BatchSpec batch04Witnesses 124 376
-  accepted05 : BatchSpec batch05Witnesses 124 725
-  accepted06 : BatchSpec batch06Witnesses 124 453
-  accepted07 : BatchSpec batch07Witnesses 123 2387
-  accepted08 : BatchSpec batch08Witnesses 124 1187
-  accepted09 : BatchSpec batch09Witnesses 124 2164
-  accepted10 : BatchSpec batch10Witnesses 124 1002
-  accepted11 : BatchSpec batch11Witnesses 124 360
-  accepted12 : BatchSpec batch12Witnesses 124 781
-  accepted13 : BatchSpec batch13Witnesses 123 582
-  accepted14 : BatchSpec batch14Witnesses 124 966
+open OrderCertificate
 
 /-- Pack a 10-digit rank list (`0..9`) into a single `Nat` literal so kernel sorting uses
 Lean's primitive `Nat.ble` on `Literal.natVal` (keeping peak RSS well under GitHub CI limits). -/
@@ -201,64 +163,12 @@ set_option maxRecDepth 65536 in
 private theorem candidates_pack10_ok :
     (candidateList.all fun q => (pack10 q.toList).isSome) = true := by rfl
 
-/- Integration-only memory bound. Quote only intermediate integer lists.
-Each identification below is a separate kernel reduction. -/
-section
-set_option Elab.async false
-set_option maxHeartbeats 80000000
-set_option maxRecDepth 65536
-
-open Lean in
-elab "claimCodes% " k:num : term => do
-  let batches ← IO.ofExcept (coveragePayloads.mapM decodeBatch)
-  let xs := (allClaimsRanks batches).filterMap pack10
-  let p := splitAlternating xs
-  let ys := match k.getNat with
-    | 0 => xs
-    | 1 => fuelSort Nat.ble 14 p.1
-    | _ => fuelSort Nat.ble 14 p.2
-  let a := ys.toArray
-  let groups := (List.range ((a.size+127)/128)).map fun i =>
-    (a.extract (i*128) ((i+1)*128)).toList
-  return mkApp2 (mkConst ``List.flatten [.zero]) (toTypeExpr Nat) (toExpr groups)
-
-private noncomputable def unsortedCodes : List ℕ := claimCodes% 0
-private noncomputable def firstHalf : List ℕ := claimCodes% 1
-private noncomputable def secondHalf : List ℕ := claimCodes% 2
-
-private theorem raw_codes : (allClaimsRanks batchParts).filterMap pack10 = unsortedCodes :=
-  listEqNat_eq (by decide +kernel)
-
-private theorem first_half :
-    fuelSort Nat.ble 14 (splitAlternating unsortedCodes).1 = firstHalf :=
-  listEqNat_eq (by decide +kernel)
-
-private theorem second_half :
-    fuelSort Nat.ble 14 (splitAlternating unsortedCodes).2 = secondHalf :=
-  listEqNat_eq (by decide +kernel)
-
-private theorem step (xs : List Nat) (h : 2 ≤ xs.length) :
-    fuelSort Nat.ble 15 xs =
-      fuelMerge Nat.ble (mergeBudget 14)
-        (fuelSort Nat.ble 14 (splitAlternating xs).1)
-        (fuelSort Nat.ble 14 (splitAlternating xs).2) := by
-  match xs with
-  | [] | [_] => simp at h
-  | _ :: _ :: _ => rfl
-
-private theorem merged_codes :
-    listEqNat (fuelMerge Nat.ble (mergeBudget 14) firstHalf secondHalf)
-      (candidateList.filterMap fun q => pack10 q.toList) = true := by decide +kernel
-
+set_option maxHeartbeats 80000000 in
+set_option maxRecDepth 65536 in
 private theorem sorted_claim_codes_bool :
     listEqNat
       (fuelSort Nat.ble 15 ((allClaimsRanks batchParts).filterMap pack10))
-      (candidateList.filterMap fun q => pack10 q.toList) = true := by
-  have n : 2 ≤ unsortedCodes.length := by decide +kernel
-  rw [raw_codes,step _ n,first_half,second_half]
-  exact merged_codes
-
-end
+      (candidateList.filterMap fun q => pack10 q.toList) = true := by rfl
 
 /-- Sorting all 15,850 packed claim codes across the 14 batches reproduces the 15,850-row canonical table. -/
 theorem sorted_claim_codes_eq_candidates :
@@ -292,7 +202,7 @@ theorem every_candidate_claimed :
     rw [hcr]
   exact ⟨ws, hws, w, hw, c, hc, h_arr_eq⟩
 
-lemma allBatchesSpec_mem (hb : AllBatchesSpec) :
+lemma accepted_witnesses (hb : AllBatchesAccepted) :
     ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, approvedModel w.model = true ∧ checkWitness w = true := by
   intro ws hws
   dsimp only [batchParts] at hws
@@ -314,56 +224,12 @@ lemma allBatchesSpec_mem (hb : AllBatchesSpec) :
   · exact hb.accepted14.2.2
 
 /-- Pure mathematical coverage theorem from the decoded `B01` and `B02` specifications. -/
-theorem b06_spec (h_idx : IndexSpec candidateList) (h_batches : AllBatchesSpec) :
-    CoverageSpec batchParts := by
+theorem b06_conditional (h_idx : EnumerationComplete) (h_batches : AllBatchesAccepted) :
+    CoverageComplete := by
   intro q h_elig
   have hq_mem : q ∈ candidateList := (h_idx.2.2 q).mp h_elig
   obtain ⟨ws, hws, w, hw, c, hc, hcr⟩ := every_candidate_claimed q hq_mem
-  obtain ⟨happ, hchk⟩ := allBatchesSpec_mem h_batches ws hws w hw
+  obtain ⟨happ, hchk⟩ := accepted_witnesses h_batches ws hws w hw
   exact ⟨ws, hws, w, hw, happ, hchk, c, hc, hcr⟩
-
-/-- Conditional `B06` theorem (`CoverageComplete`) combining `B01` (`EnumerationComplete`),
-`B02` (`AllBatchesAccepted`), and the two JSON parser equations isolated in PR #102. -/
-theorem b06_of
-    (hd_idx : decodeIndex candidateText = .ok candidateList)
-    (hd_batches : coveragePayloads.map decodeBatch = batchParts.map Except.ok)
-    (hb01 : EnumerationComplete)
-    (hb02 : AllBatchesAccepted) :
-    CoverageComplete := by
-  have h_idx : IndexSpec candidateList := (index_iff hd_idx).mp hb01
-  have hd_step := hd_batches
-  dsimp only [coveragePayloads, batchParts, List.map] at hd_step
-  injection hd_step with h01 hd_step
-  injection hd_step with h02 hd_step
-  injection hd_step with h03 hd_step
-  injection hd_step with h04 hd_step
-  injection hd_step with h05 hd_step
-  injection hd_step with h06 hd_step
-  injection hd_step with h07 hd_step
-  injection hd_step with h08 hd_step
-  injection hd_step with h09 hd_step
-  injection hd_step with h10 hd_step
-  injection hd_step with h11 hd_step
-  injection hd_step with h12 hd_step
-  injection hd_step with h13 hd_step
-  injection hd_step with h14 _
-  have h_batches : AllBatchesSpec :=
-    {
-      accepted01 := (batch_iff h01 123 1191).mp hb02.accepted01
-      accepted02 := (batch_iff h02 123 518).mp hb02.accepted02
-      accepted03 := (batch_iff h03 123 3158).mp hb02.accepted03
-      accepted04 := (batch_iff h04 124 376).mp hb02.accepted04
-      accepted05 := (batch_iff h05 124 725).mp hb02.accepted05
-      accepted06 := (batch_iff h06 124 453).mp hb02.accepted06
-      accepted07 := (batch_iff h07 123 2387).mp hb02.accepted07
-      accepted08 := (batch_iff h08 124 1187).mp hb02.accepted08
-      accepted09 := (batch_iff h09 124 2164).mp hb02.accepted09
-      accepted10 := (batch_iff h10 124 1002).mp hb02.accepted10
-      accepted11 := (batch_iff h11 124 360).mp hb02.accepted11
-      accepted12 := (batch_iff h12 124 781).mp hb02.accepted12
-      accepted13 := (batch_iff h13 123 582).mp hb02.accepted13
-      accepted14 := (batch_iff h14 124 966).mp hb02.accepted14
-    }
-  exact (coverage_iff hd_batches).mpr (b06_spec h_idx h_batches)
 
 end FivePointMonotone.Solutions.Orders

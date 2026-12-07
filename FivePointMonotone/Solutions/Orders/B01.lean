@@ -69,8 +69,8 @@ theorem canonical_length : canonical.length = 15850 :=
 namespace Decimal
 
 /-- The actual quoted orders satisfy the full mathematical specification. -/
-theorem specification : registered.Nodup ∧ registered.length = 15850 ∧
-    ∀ q : RankOrder, eligible q = true ↔ q ∈ registered :=
+theorem specification : candidateList.Nodup ∧ candidateList.length = 15850 ∧
+    ∀ q : RankOrder, eligible q = true ↔ q ∈ candidateList :=
   ⟨listed.nodup_iff.mpr nodup,listed.length_eq.trans canonical_length,
     fun q => (exact_keys q).trans listed.mem_iff.symm⟩
 
@@ -78,24 +78,7 @@ end Decimal
 
 end Enumeration
 
-/-- The only remaining input is the readback of the file, up to permutation. -/
-theorem b01_iff : EnumerationComplete ↔
-    ∃ qs, decodeIndex candidateText = .ok qs ∧ qs.Perm Enumeration.canonical := by
-  constructor
-  · rintro ⟨qs,hread,hn,_,h⟩
-    refine ⟨qs,hread,(List.perm_ext_iff_of_nodup hn Enumeration.nodup).mpr ?_⟩
-    exact fun q => (h q).symm.trans (Enumeration.exact_keys q)
-  · rintro ⟨qs,hread,hp⟩
-    refine ⟨qs,hread,hp.nodup_iff.mpr Enumeration.nodup,
-      hp.length_eq.trans Enumeration.canonical_length,?_⟩
-    exact fun q => (Enumeration.exact_keys q).trans hp.mem_iff.symm
-
-theorem b01_of (read : decodeIndex candidateText = .ok Enumeration.canonical) :
-    EnumerationComplete := b01_iff.mpr ⟨_,read,List.Perm.refl _⟩
-
-/-- At the file interface, only the parser equation remains. The order in
-which the rows are enumerated is irrelevant. -/
-theorem b01_from_registered (read : decodeIndex candidateText = .ok Enumeration.Decimal.registered) :
-    EnumerationComplete := b01_iff.mpr ⟨_,read,Enumeration.Decimal.listed⟩
+theorem b01 : EnumerationComplete :=
+  Enumeration.Decimal.specification
 
 end FivePointMonotone.Solutions.Orders

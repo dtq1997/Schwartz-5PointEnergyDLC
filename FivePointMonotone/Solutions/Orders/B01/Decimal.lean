@@ -272,26 +272,10 @@ lemma aligned_eq {zs : List ℕ} {qs : List RankOrder} (h : aligned zs qs = true
 theorem perm_of_aligned {qs : List RankOrder} (h : aligned sortedKeys qs = true) :
     qs.Perm canonical := (aligned_eq h) ▸ keys_perm
 
-open Lean in
-elab "registeredRanks%" : term => do
-  let some (.lit (.strVal s)) := (← getConstInfo ``candidateText).value?
-    | throwError "expected the registered literal candidate table"
-  let qs ← IO.ofExcept (decodeIndex s)
-  let blocks := qs.toArray
-  let groups := (List.range ((blocks.size+127)/128)).map fun k =>
-    (blocks.extract (k*128) ((k+1)*128)).toList
-  return mkApp2 (mkConst ``List.flatten [.zero]) (toTypeExpr RankOrder) (toExpr groups)
-
-set_option maxHeartbeats 30000000 in
-set_option maxRecDepth 16384 in
-/-- Only raw data, read with the existing decoder. None of the comparisons
-or enumeration results are taken from the file. -/
-noncomputable def registered : List RankOrder := registeredRanks%
-
 set_option maxHeartbeats 130000000 in
 set_option maxRecDepth 65536 in
-theorem aligned_registered : aligned sortedKeys registered = true := by decide +kernel
+theorem aligned_registered : aligned sortedKeys candidateList = true := by decide +kernel
 
-theorem listed : registered.Perm canonical := perm_of_aligned aligned_registered
+theorem listed : candidateList.Perm canonical := perm_of_aligned aligned_registered
 
 end FivePointMonotone.Solutions.Orders.Enumeration.Decimal
