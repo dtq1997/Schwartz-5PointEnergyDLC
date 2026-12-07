@@ -54,5 +54,7 @@
   "B04": "FivePointMonotone.Solutions.Orders.b04",
   "F-13": "FivePointMonotone.Solutions.Foundation.f13",
   "B08": "FivePointMonotone.Solutions.Orders.b08",
-  "RZ-17": "FivePointMonotone.Solutions.Riesz.rz17"
+  "RZ-17": "FivePointMonotone.Solutions.Riesz.rz17",
+  "B01": "FivePointMonotone.Solutions.Orders.b01",
+  "RZ-9": "FivePointMonotone.Solutions.Riesz.rz9"
 }

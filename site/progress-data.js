@@ -1,5 +1,5 @@
 window.MONOTONE_PROGRESS = {
-  "stamp": "2026-12-07T13:30+08:00",
+  "stamp": "2026-12-07T14:38+08:00",
   "groups": [
     {
       "id": "F",
@@ -361,11 +361,9 @@ window.MONOTONE_PROGRESS = {
         "F-1",
         "RZ-17"
       ],
-      "status": "claimed",
+      "status": "complete",
       "issue": 22,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/22",
-      "claimedBy": "Fenyutanchan",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/22#issuecomment-7463968057"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/22"
     },
     {
       "id": "RZ-10",
@@ -822,11 +820,9 @@ window.MONOTONE_PROGRESS = {
       "module": "FivePointMonotone.TaskStatements.Orders",
       "card": "Tasks/Orders/B01.md",
       "deps": [],
-      "status": "claimed",
+      "status": "complete",
       "issue": 52,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52",
-      "claimedBy": "dtq1997",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52#issuecomment-7466340056"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52"
     },
     {
       "id": "B02",
@@ -836,7 +832,7 @@ window.MONOTONE_PROGRESS = {
       "module": "FivePointMonotone.TaskStatements.Coverage",
       "card": "Tasks/Orders/B02.md",
       "deps": [],
-      "status": "claimed",
+      "status": "conditional",
       "numeric": {
         "witnesses": 1731,
         "claims": 15850
@@ -938,7 +934,7 @@ window.MONOTONE_PROGRESS = {
         "B01",
         "B02"
       ],
-      "status": "claimed",
+      "status": "conditional",
       "issue": 59,
       "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/59",
       "claimedBy": "qq290637843",
@@ -1022,21 +1018,21 @@ window.MONOTONE_PROGRESS = {
     },
     {
       "login": "Fenyutanchan",
-      "leanLines": 5908,
+      "leanLines": 6192,
       "isHost": false,
       "profileUrl": "https://github.com/Fenyutanchan",
       "avatarUrl": "https://avatars.githubusercontent.com/u/32387646?v=4"
     },
     {
       "login": "dtq1997",
-      "leanLines": 14888,
+      "leanLines": 17912,
       "isHost": false,
       "profileUrl": "https://github.com/dtq1997",
       "avatarUrl": "https://avatars.githubusercontent.com/u/33800880?v=4"
     },
     {
       "login": "qq290637843",
-      "leanLines": 37047,
+      "leanLines": 37282,
       "isHost": false,
       "profileUrl": "https://github.com/qq290637843",
       "avatarUrl": "https://avatars.githubusercontent.com/u/52362189?v=4"

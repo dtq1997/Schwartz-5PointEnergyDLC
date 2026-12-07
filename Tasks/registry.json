@@ -767,14 +767,12 @@
         "R30",
         "R31"
       ],
-      "status": "claimed",
+      "status": "complete",
       "solution": "FivePointMonotone/Solutions/Riesz/RZ9.lean",
       "solutionModule": "FivePointMonotone.Solutions.Riesz.RZ9",
       "delivery": "FivePointMonotone.Solutions.Riesz.rz9",
       "issue": 22,
       "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/22",
-      "claimedBy": "Fenyutanchan",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/22#issuecomment-7463968057",
       "conditional": {
         "delivery": "FivePointMonotone.Solutions.Riesz.rz9_of",
         "requires": [
@@ -1475,14 +1473,12 @@
         "N02",
         "N03"
       ],
-      "status": "claimed",
+      "status": "complete",
       "solution": "FivePointMonotone/Solutions/Orders/B01.lean",
       "solutionModule": "FivePointMonotone.Solutions.Orders.B01",
       "delivery": "FivePointMonotone.Solutions.Orders.b01",
       "issue": 52,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52",
-      "claimedBy": "dtq1997",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52#issuecomment-7466340056"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52"
     },
     {
       "id": "B02",
@@ -1496,7 +1492,7 @@
         "N08",
         "N09"
       ],
-      "status": "claimed",
+      "status": "conditional",
       "solution": "FivePointMonotone/Solutions/Orders/B02.lean",
       "solutionModule": "FivePointMonotone.Solutions.Orders.B02",
       "delivery": "FivePointMonotone.Solutions.Orders.b02",
@@ -1681,7 +1677,7 @@
         "N09",
         "N10"
       ],
-      "status": "claimed",
+      "status": "conditional",
       "solution": "FivePointMonotone/Solutions/Orders/B06.lean",
       "solutionModule": "FivePointMonotone.Solutions.Orders.B06",
       "delivery": "FivePointMonotone.Solutions.Orders.b06",
