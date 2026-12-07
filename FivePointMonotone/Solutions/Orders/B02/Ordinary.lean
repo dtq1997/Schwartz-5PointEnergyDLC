@@ -1,6 +1,7 @@
 import FivePointMonotone.Solutions.Orders.B02.PackedCases
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Ordinary
+open OrderCertificate
 
 /- Split the geometric triples without a slack variable by whether the
 rank order is prescribed. Filter the original arrays before counting. -/

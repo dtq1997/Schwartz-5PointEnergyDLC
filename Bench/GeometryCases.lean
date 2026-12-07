@@ -13,38 +13,38 @@ set_option maxRecDepth 64000
 set_option maxHeartbeats 96000000
 set_option Elab.async false
 
-geometric_case certfixedOrder from w04 batch04Data 51 bits 80 axes [94] claims 1 cuts []
+geometric_case certfixedOrder from batch04Witnesses 51 bits 80 axes [94] claims 1 cuts []
 
-theorem fixedOrder : PositiveResidual w04[51]! := certfixedOrder
-def SpecfixedOrder : Prop := PositiveResidual w04[51]!
+theorem fixedOrder : PositiveResidual batch04Witnesses[51]! := certfixedOrder
+def SpecfixedOrder : Prop := PositiveResidual batch04Witnesses[51]!
 #audit_task fixedOrder : SpecfixedOrder
 #print axioms fixedOrder
 
-geometric_case certwithSlackRow from w03 batch03Data 86 bits 35 axes [90] claims 1 cuts []
+geometric_case certwithSlackRow from batch03Witnesses 86 bits 35 axes [90] claims 1 cuts []
 
-theorem withSlackRow : PositiveResidual w03[86]! := certwithSlackRow
-def SpecwithSlackRow : Prop := PositiveResidual w03[86]!
+theorem withSlackRow : PositiveResidual batch03Witnesses[86]! := certwithSlackRow
+def SpecwithSlackRow : Prop := PositiveResidual batch03Witnesses[86]!
 #audit_task withSlackRow : SpecwithSlackRow
 #print axioms withSlackRow
 
-geometric_case certfreeOrder from w01 batch01Data 6 bits 53 axes [150] claims 64 cuts [55, 115, 215]
+geometric_case certfreeOrder from batch01Witnesses 6 bits 53 axes [150] claims 64 cuts [55, 115, 215]
 
-theorem freeOrder : PositiveResidual w01[6]! := certfreeOrder
-def SpecfreeOrder : Prop := PositiveResidual w01[6]!
+theorem freeOrder : PositiveResidual batch01Witnesses[6]! := certfreeOrder
+def SpecfreeOrder : Prop := PositiveResidual batch01Witnesses[6]!
 #audit_task freeOrder : SpecfreeOrder
 #print axioms freeOrder
 
-geometric_case certlargestFixed from w09 batch09Data 8 bits 141 axes [110] claims 1 cuts [130, 214, 351, 443]
+geometric_case certlargestFixed from batch09Witnesses 8 bits 141 axes [110] claims 1 cuts [130, 214, 351, 443]
 
-theorem largestFixed : PositiveResidual w09[8]! := certlargestFixed
-def SpeclargestFixed : Prop := PositiveResidual w09[8]!
+theorem largestFixed : PositiveResidual batch09Witnesses[8]! := certlargestFixed
+def SpeclargestFixed : Prop := PositiveResidual batch09Witnesses[8]!
 #audit_task largestFixed : SpeclargestFixed
 #print axioms largestFixed
 
 end FivePointMonotone.Solutions.Orders.Batches
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Grid
-open Triple
+open Triple OrderCertificate
 
 def visit (b : ℕ) (x : Witness) :=
   let m := x.model
@@ -64,13 +64,13 @@ set_option maxRecDepth 64000
 set_option maxHeartbeats 96000000
 set_option Elab.async false
 
-theorem fixed : PositiveResidual w04[51]! := by
+theorem fixed : PositiveResidual batch04Witnesses[51]! := by
   refine Planes.positive (js := [94]) (by decide +kernel) (by decide +kernel) ?_ (by decide +kernel)
   apply Packed.checked (b := 80) (by decide +kernel)
   rw [Packed.test,same]
   decide +kernel
 
-def Test : Prop := PositiveResidual w04[51]!
+def Test : Prop := PositiveResidual batch04Witnesses[51]!
 #audit_task fixed : Test
 #print axioms fixed
 

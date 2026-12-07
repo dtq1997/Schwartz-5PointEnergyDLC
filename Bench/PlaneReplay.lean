@@ -25,6 +25,7 @@ def Lift : Prop := ∀ {x : Witness} {js : List ℕ}, x.model.three = true →
 end FivePointMonotone.Solutions.Orders.Batches.Planes
 
 namespace FivePointMonotone.Solutions.Orders.Batches
+open OrderCertificate
 
 set_option maxRecDepth 48000
 set_option maxHeartbeats 64000000
@@ -50,17 +51,17 @@ def TrustedPacking : Prop := ∀ {x : Witness} {js : List ℕ} {b : ℕ},
 
 #audit_task Packed.checked : TrustedPacking
 
-theorem byTree : PositiveResidual w14[106]! := by
+theorem byTree : PositiveResidual batch14Witnesses[106]! := by
   apply Planes.positive (js := [80]) (by decide +kernel) (by decide +kernel)
   · exact Planes.checked (by decide +kernel) (by decide +kernel)
   · decide +kernel
 
-theorem byDigits : PositiveResidual w14[106]! := by
+theorem byDigits : PositiveResidual batch14Witnesses[106]! := by
   apply Planes.positive (js := [80]) (by decide +kernel) (by decide +kernel)
   · exact Packed.checked (b := 24) (by decide +kernel) (by decide +kernel)
   · decide +kernel
 
-def Sample : Prop := PositiveResidual w14[106]!
+def Sample : Prop := PositiveResidual batch14Witnesses[106]!
 #audit_task byTree : Sample
 #audit_task byDigits : Sample
 #print axioms byDigits

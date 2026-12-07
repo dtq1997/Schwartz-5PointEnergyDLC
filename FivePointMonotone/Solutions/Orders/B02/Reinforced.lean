@@ -1,6 +1,7 @@
 import FivePointMonotone.Solutions.Orders.B02.PackedCases
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Reinforced
+open OrderCertificate
 
 /-- Include every value of the optional quadratic parameter, in
 particular zero, which still introduces the slack coordinate. -/

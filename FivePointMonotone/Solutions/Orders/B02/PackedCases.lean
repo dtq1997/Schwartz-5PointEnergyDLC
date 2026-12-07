@@ -83,27 +83,22 @@ lemma done {bits : ℕ} {w : Witness} {n : ℕ} {t : Total} (sz : w.multipliers.
 /- The interpreter is eager. Build its hash table once, even when many
 terms use the same pair. The kernel independently checks each segment
 using the reducible directory above. -/
-private def checkpoint (b : ℕ) (w : Witness) (k : ℕ) : Option Total :=
-  let m := w.model
+private def checkpoint (b : ℕ) (m : Model) (weights : Array Entry) (k : ℕ) : Option Total :=
   let idx := table (nested m.allowed)
   let a := Planes.eqs m idx.get?
   let c := Planes.ineqs m idx.get?
-  walk b (Planes.width m) a.size (w.multipliers.toList.take k) 0
+  walk b (Planes.width m) a.size (weights.toList.take k) 0
     (a.toList ++ c.toList) start
 
 open Lean in
 elab "packedTotal% " src:ident j:num width:num k:num : term => do
-  let n ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo src
-  let some (.lit (.strVal s)) := (← getConstInfo n).value?
-    | throwErrorAt src "expected the registered batch literal"
-  let ws ← IO.ofExcept (decodeBatch s)
-  let some w := ws[j.getNat]? | throwErrorAt j "witness index out of range"
-  let some t := checkpoint width.getNat w k.getNat
+  let (m,weights) ← Hints.input src j.getNat
+  let some t := checkpoint width.getNat m weights k.getNat
     | throwErrorAt k "replay prefix failed"
   return toExpr t
 
 open Lean Elab Command in
-elab "geometric_case " out:ident " from " ws:ident src:ident j:num " bits " width:num
+elab "geometric_case " out:ident " from " ws:ident j:num " bits " width:num
     " axes " js:term:max " claims " k:num " cuts " "[" endsAt:num,* "]"
     universal:(&"universal")? interior:(&"interior")? : command => do
   let wit ← `($ws[$j]!)
@@ -115,7 +110,7 @@ elab "geometric_case " out:ident " from " ws:ident src:ident j:num " bits " widt
     let next := name s!"_total_{b.getNat}"
     let step := name s!"_step_{b.getNat}"
     let full := name s!"_full_{b.getNat}"
-    elabCommand (← `(private noncomputable def $next : Packed.Total := packedTotal% $src $j $width $b))
+    elabCommand (← `(private noncomputable def $next : Packed.Total := packedTotal% $ws $j $width $b))
     elabCommand (← `(private theorem $step : Packed.segment $width $wit $prev $b $total = some $next := by
       decide +kernel))
     match last with

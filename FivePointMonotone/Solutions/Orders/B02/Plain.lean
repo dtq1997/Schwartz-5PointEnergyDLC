@@ -1,6 +1,5 @@
 import FivePointMonotone.Solutions.Orders.B02.Sparse
-import FivePointMonotone.Solutions.Orders.B02.Data
-import FivePointMonotone.Solutions.Orders.B02.Residual
+import FivePointMonotone.Solutions.Orders.B02.Hints
 import FivePointMonotone.Solutions.Orders.B08.Program
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Pivots
@@ -729,21 +728,17 @@ deriving instance Lean.ToExpr for Batches.Sparse.Tree
 
 /- Quote only a proposed intermediate vector. Each equality to the
 previous vector is subsequently rechecked in the kernel. -/
-private def hint (w : Witness) (k : ℕ) :=
-  let ms := w.model.allowed
+private def hint (m : Model) (weights : Array Entry) (k : ℕ) :=
+  let ms := m.allowed
   let ps := nested ms
   let idx := table ps
   let rs := raw ms (insert idx.get?)
-  Sorted.walk 12 (10 * ps.size) rs.length (w.multipliers.toList.take k) 0 rs .nil
+  Sorted.walk 12 (10 * ps.size) rs.length (weights.toList.take k) 0 rs .nil
 
 open Lean in
 elab "prefixTree% " src:ident j:num k:num : term => do
-  let n ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo src
-  let some (.lit (.strVal s)) := (← getConstInfo n).value?
-    | throwErrorAt src "expected the registered batch literal"
-  let ws ← IO.ofExcept (decodeBatch s)
-  let some w := ws[j.getNat]? | throwErrorAt j "witness index out of range"
-  let some t := hint w k.getNat | throwErrorAt k "replay prefix failed"
+  let (m,weights) ← Hints.input src j.getNat
+  let some t := hint m weights k.getNat | throwErrorAt k "replay prefix failed"
   return toExpr t
 
 deriving instance DecidableEq for Batches.Sparse.Tree
@@ -762,7 +757,7 @@ and, for long replays, a partition of the multipliers. None of these hints
 is trusted. The kernel checks the actual witness, and the wrapper for a
 whole packet checks that exactly the intended witnesses were covered. -/
 open Lean Elab Command in
-elab "plain_case " out:ident " from " ws:ident src:ident j:num " axes " js:term:max
+elab "plain_case " out:ident " from " ws:ident j:num " axes " js:term:max
     " claims " k:num " cuts " "[" cuts:num,* "]" : command => do
   let wit ← `($ws[$j]!)
   let name (s : String) := mkIdent (out.getId.appendAfter s)
@@ -773,7 +768,7 @@ elab "plain_case " out:ident " from " ws:ident src:ident j:num " axes " js:term:
     let next := name s!"_tree_{b.getNat}"
     let step := name s!"_step_{b.getNat}"
     let full := name s!"_full_{b.getNat}"
-    elabCommand (← `(private noncomputable def $next : Batches.Sparse.Tree := prefixTree% $src $j $b))
+    elabCommand (← `(private noncomputable def $next : Batches.Sparse.Tree := prefixTree% $ws $j $b))
     elabCommand (← `(private theorem $step : Chunks.segment $wit $prev $b $tree = some $next := by
       decide +kernel))
     match last with
