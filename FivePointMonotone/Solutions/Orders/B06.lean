@@ -201,12 +201,64 @@ set_option maxRecDepth 65536 in
 private theorem candidates_pack10_ok :
     (candidateList.all fun q => (pack10 q.toList).isSome) = true := by rfl
 
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 65536 in
+/- Integration-only memory bound. Quote only intermediate integer lists.
+Each identification below is a separate kernel reduction. -/
+section
+set_option Elab.async false
+set_option maxHeartbeats 80000000
+set_option maxRecDepth 65536
+
+open Lean in
+elab "claimCodes% " k:num : term => do
+  let batches ← IO.ofExcept (coveragePayloads.mapM decodeBatch)
+  let xs := (allClaimsRanks batches).filterMap pack10
+  let p := splitAlternating xs
+  let ys := match k.getNat with
+    | 0 => xs
+    | 1 => fuelSort Nat.ble 14 p.1
+    | _ => fuelSort Nat.ble 14 p.2
+  let a := ys.toArray
+  let groups := (List.range ((a.size+127)/128)).map fun i =>
+    (a.extract (i*128) ((i+1)*128)).toList
+  return mkApp2 (mkConst ``List.flatten [.zero]) (toTypeExpr Nat) (toExpr groups)
+
+private noncomputable def unsortedCodes : List ℕ := claimCodes% 0
+private noncomputable def firstHalf : List ℕ := claimCodes% 1
+private noncomputable def secondHalf : List ℕ := claimCodes% 2
+
+private theorem raw_codes : (allClaimsRanks batchParts).filterMap pack10 = unsortedCodes :=
+  listEqNat_eq (by decide +kernel)
+
+private theorem first_half :
+    fuelSort Nat.ble 14 (splitAlternating unsortedCodes).1 = firstHalf :=
+  listEqNat_eq (by decide +kernel)
+
+private theorem second_half :
+    fuelSort Nat.ble 14 (splitAlternating unsortedCodes).2 = secondHalf :=
+  listEqNat_eq (by decide +kernel)
+
+private theorem step (xs : List Nat) (h : 2 ≤ xs.length) :
+    fuelSort Nat.ble 15 xs =
+      fuelMerge Nat.ble (mergeBudget 14)
+        (fuelSort Nat.ble 14 (splitAlternating xs).1)
+        (fuelSort Nat.ble 14 (splitAlternating xs).2) := by
+  match xs with
+  | [] | [_] => simp at h
+  | _ :: _ :: _ => rfl
+
+private theorem merged_codes :
+    listEqNat (fuelMerge Nat.ble (mergeBudget 14) firstHalf secondHalf)
+      (candidateList.filterMap fun q => pack10 q.toList) = true := by decide +kernel
+
 private theorem sorted_claim_codes_bool :
     listEqNat
       (fuelSort Nat.ble 15 ((allClaimsRanks batchParts).filterMap pack10))
-      (candidateList.filterMap fun q => pack10 q.toList) = true := by rfl
+      (candidateList.filterMap fun q => pack10 q.toList) = true := by
+  have n : 2 ≤ unsortedCodes.length := by decide +kernel
+  rw [raw_codes,step _ n,first_half,second_half]
+  exact merged_codes
+
+end
 
 /-- Sorting all 15,850 packed claim codes across the 14 batches reproduces the 15,850-row canonical table. -/
 theorem sorted_claim_codes_eq_candidates :
