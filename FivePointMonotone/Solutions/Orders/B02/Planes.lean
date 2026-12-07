@@ -1,5 +1,5 @@
 import FivePointMonotone.Solutions.Orders.B02.Plain
-import FivePointMonotone.Solutions.Orders.B02.Gram
+import FivePointMonotone.Solutions.Orders.B02.MaskIndex
 import Mathlib.Data.List.Sort
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Planes

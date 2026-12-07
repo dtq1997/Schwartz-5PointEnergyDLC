@@ -1,6 +1,7 @@
 import FivePointMonotone.Solutions.Orders.B02.Sparse
-import FivePointMonotone.Solutions.Orders.B02.Core
-import FivePointMonotone.Solutions.Orders.B08
+import FivePointMonotone.Solutions.Orders.B02.Data
+import FivePointMonotone.Solutions.Orders.B02.Residual
+import FivePointMonotone.Solutions.Orders.B08.Program
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Pivots
 open Triple
