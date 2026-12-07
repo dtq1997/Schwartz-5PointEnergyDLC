@@ -1,3 +1,5 @@
+import FivePointMonotone.Solutions.Foundation.F3
+import FivePointMonotone.Solutions.Foundation.F4
 import FivePointMonotone.Solutions.Orders.Integration
 import FivePointMonotone.Solutions.Orders.B07
 import FivePointMonotone.Solutions.Main.M1
@@ -112,10 +114,44 @@ def HalfThree : Prop := ThreeNeeded → PositiveHalfLineClassification
 #audit_task high_of_three : HighThree
 #audit_task halfline_of_three : HalfThree
 
+/-- The triangular bipyramid is the unique minimizer for every nonlinear
+nonnegative combination of the first five shifted moments. -/
+theorem through_five {f : ℝ → ℝ} {c : ℕ → ℝ} {X : Config} (hf : SeriesData f c)
+    (hp : PositiveAtLeast 2 c) (cut : ∀ n, 6 ≤ n → c n = 0) (hx : Valid X) :
+    IsMinimizer f X ↔ Congruent X tbp := by
+  apply Moments.rigid hf hp _ hx
+  intro n hn hc
+  have hb : ¬ 6 ≤ n := fun h => hc.ne' (cut n h)
+  have : n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 := by omega
+  rcases this with rfl | rfl | rfl | rfl
+  · exact f3.second
+  · exact f3.third
+  · exact f3.fourth
+  · exact f4
+
 theorem both (f4 : FifthMomentBound) (lo : LowMomentBounds) (six : SixthMomentBound) (h : Needed) :
     FiniteIntervalClassification ∧ PositiveHalfLineClassification := by
   have finite := m1_of lo f4 six (high h)
   exact ⟨finite,m2_from_interval finite⟩
+
+/-- All three possible conclusions at degrees at most five, using the
+original classification predicate. The high-degree premise is empty. -/
+theorem classify_five {f : ℝ → ℝ} {c : ℕ → ℝ} (hf : SeriesData f c)
+    (cut : ∀ n, 6 ≤ n → c n = 0) : ClassificationAt f c := by
+  refine ⟨fun h _ hx => Moments.constant hf h hx,fun h _ hx => Moments.affine hf h hx,?_,?_⟩
+  · rintro ⟨_,n,hn,_,hp⟩ _ hx
+    exact through_five hf ⟨n,hn,hp⟩ cut hx
+  · rintro ⟨n,hn,hp⟩
+    exact (hp.ne' (cut n (by omega))).elim
+
+theorem both_of_three (six : SixthMomentBound) (h : ThreeNeeded) :
+    FiniteIntervalClassification ∧ PositiveHalfLineClassification := by
+  have finite := m1_of f3 f4 six (high_of_three h)
+  exact ⟨finite,m2_from_interval finite⟩
+
+def ThroughFive : Prop := ∀ {f : ℝ → ℝ} {c : ℕ → ℝ} {X : Config}, SeriesData f c →
+  PositiveAtLeast 2 c → (∀ n, 6 ≤ n → c n = 0) → Valid X →
+    (IsMinimizer f X ↔ Congruent X tbp)
 
 def HighCover : Prop := Reduction.Remaining → HighMinimumReduction
 def HalfCover : Prop := Reduction.Remaining → PositiveHalfLineClassification
@@ -126,14 +162,25 @@ def Half : Prop := Needed → PositiveHalfLineClassification
 def Pair : Prop := FifthMomentBound → LowMomentBounds → SixthMomentBound → Needed →
   FiniteIntervalClassification ∧ PositiveHalfLineClassification
 
+def ClassifyFive : Prop := ∀ {f : ℝ → ℝ} {c : ℕ → ℝ}, SeriesData f c →
+  (∀ n, 6 ≤ n → c n = 0) → ClassificationAt f c
+def PairThree : Prop := SixthMomentBound → ThreeNeeded →
+  FiniteIntervalClassification ∧ PositiveHalfLineClassification
+
 #audit_task high_of_remaining : HighCover
 #audit_task halfline_of_remaining : HalfCover
 #audit_task restrict : Restriction
 #audit_task remaining : Cover
 #audit_task high : High
 #audit_task halfline : Half
+#audit_task through_five : ThroughFive
+#audit_task classify_five : ClassifyFive
 #audit_task both : Pair
+#audit_task both_of_three : PairThree
 #print axioms halfline
+#print axioms through_five
+#print axioms classify_five
+#print axioms both_of_three
 #print axioms both
 
 end FivePointMonotone.Solutions.Joint
