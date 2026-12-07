@@ -773,7 +773,7 @@ elab "plain_case " out:ident " from " ws:ident src:ident j:num " axes " js:term:
     let next := name s!"_tree_{b.getNat}"
     let step := name s!"_step_{b.getNat}"
     let full := name s!"_full_{b.getNat}"
-    elabCommand (← `(private def $next : Batches.Sparse.Tree := prefixTree% $src $j $b))
+    elabCommand (← `(private noncomputable def $next : Batches.Sparse.Tree := prefixTree% $src $j $b))
     elabCommand (← `(private theorem $step : Chunks.segment $wit $prev $b $tree = some $next := by
       decide +kernel))
     match last with
