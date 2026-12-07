@@ -251,53 +251,96 @@ private lemma at_row {f : Row → Row} (hf : f #[] = #[]) (rs : Array Row) (i : 
   · rw [getElem!_neg (rs.map f) i (by simpa using h),getElem!_neg rs i h]
     exact hf.symm
 
-private theorem replay_aux {w : ℕ} {f g : Row → Row} (hf : f #[] = #[]) (hg : g #[] = #[])
-    (h : Refines w f g) (eqs ineqs : Array Row) (l : List Entry)
+/-- A successful row evaluation can be transported to the corresponding
+row of another system, including the bounds check and the entire update. -/
+def Compatible (w : ℕ) (a b : Row) : Prop :=
+  Fits w a.toList → Fits w b.toList ∧
+    ∀ k z, b.toList.foldl (add k) z = a.toList.foldl (add k) z
+
+structure Related (w : ℕ) (a b : Array Row) : Prop where
+  size : a.size = b.size
+  row : ∀ i : ℕ, Compatible w a[i]! b[i]!
+
+lemma Related.identity (w : ℕ) (a : Array Row) : Related w a a :=
+  ⟨rfl,fun _ h => ⟨h,fun _ _ => rfl⟩⟩
+
+lemma Related.append {w : ℕ} {a b c d : Array Row} (ab : Related w a b)
+    (cd : Related w c d) : Related w (a ++ c) (b ++ d) := by
+  refine ⟨by simp [ab.size,cd.size],?_⟩
+  intro i
+  have h := ab.size
+  have t := cd.size
+  by_cases hi : i < a.size
+  · rw [getElem!_pos (a ++ c) i (by simp; omega),Array.getElem_append_left hi,
+      getElem!_pos (b ++ d) i (by simp; omega),Array.getElem_append_left (by omega)]
+    simpa only [getElem!_pos a i hi,getElem!_pos b i (by omega)] using ab.row i
+  by_cases hj : i < (a ++ c).size
+  · simp only [Array.size_append] at hj
+    rw [getElem!_pos (a ++ c) i (by simp; omega),Array.getElem_append_right (by omega),
+      getElem!_pos (b ++ d) i (by simp; omega),Array.getElem_append_right (by omega)]
+    have e := cd.row (i - a.size)
+    have ee : d[i-a.size]! = d[i-b.size]! := by rw [h]
+    rw [ee,getElem!_pos c _ (by omega),getElem!_pos d _ (by omega)] at e
+    exact e
+  · rw [getElem!_neg (a ++ c) i hj,getElem!_neg (b ++ d) i (by simpa [h,t] using hj)]
+    exact fun x => ⟨x,fun _ _ => rfl⟩
+
+private theorem replay_aux {w : ℕ} {a b c d : Array Row}
+    (eqs : Related w a b) (ineqs : Related w c d) (l : List Entry)
     (z : Array ℤ) (s : Array Bool) (out : Array ℤ) :
-    run w (eqs.map f) (ineqs.map f) l z s = some out →
-      run w (eqs.map g) (ineqs.map g) l z s = some out := by
+    run w a c l z s = some out → run w b d l z s = some out := by
   induction l generalizing z s with
   | nil => exact id
   | cons e l ih =>
     obtain ⟨i,v⟩ := e
-    simp only [run_cons,Array.size_map,at_row hf,at_row hg]
+    rw [run_cons,run_cons,eqs.size]
     split
     · exact id
-    have go (r : Row) (k : ℤ) :
-        advance w (f r) k z (fun a => run w (eqs.map f) (ineqs.map f) l a (s.set! i true)) =
-          some out →
-        advance w (g r) k z (fun a => run w (eqs.map g) (ineqs.map g) l a (s.set! i true)) =
-          some out := by
+    have go {r r' : Row} (h : Compatible w r r') (k : ℤ) :
+        advance w r k z (fun u => run w a c l u (s.set! i true)) = some out →
+        advance w r' k z (fun u => run w b d l u (s.set! i true)) = some out := by
       rw [advance_iff,advance_iff]
       rintro ⟨hr,ht⟩
-      obtain ⟨hr',he⟩ := h r hr
+      obtain ⟨hr',he⟩ := h hr
       rw [he]
       exact ⟨hr',ih _ _ ht⟩
+    dsimp only
     split
-    · exact go _ _
+    · exact go (eqs.row i) _
     split
-    · exact go _ _
+    · exact go (ineqs.row _) _
     · exact id
+
+theorem transport {w : ℕ} {a b c d : Array Row} (eqs : Related w a b)
+    (ineqs : Related w c d) {weights : Array Entry} {out : Array ℤ} :
+    replayResidual w a c weights = some out → replayResidual w b d weights = some out := by
+  simp only [from_array,eqs.size,ineqs.size]
+  exact replay_aux eqs ineqs _ _ _ _
 
 theorem replay_map {w : ℕ} {f g : Row → Row} (hf : f #[] = #[]) (hg : g #[] = #[])
     (h : Refines w f g) (eqs ineqs : Array Row) (weights : Array Entry) (out : Array ℤ) :
     replayResidual w (eqs.map f) (ineqs.map f) weights = some out →
     replayResidual w (eqs.map g) (ineqs.map g) weights = some out := by
-  simp only [from_array,Array.size_map]
-  exact replay_aux hf hg h _ _ _ _ _ _
+  have rel (rs : Array Row) : Related w (rs.map f) (rs.map g) :=
+    ⟨by simp,fun i => by rw [at_row hf,at_row hg]; exact h _⟩
+  exact transport (rel eqs) (rel ineqs)
 
 private theorem empty : normalized #[] = #[] := by
   apply Array.toList_inj.mp
   simp [entries]
+
+theorem Related.normalize (w : ℕ) (a : Array Row) : Related w a (a.map normalized) := by
+  refine ⟨by simp,?_⟩
+  intro i
+  rw [at_row empty]
+  exact fun h => ⟨fits h,update _⟩
 
 /-- Replaying raw terms successfully suffices. No hypotheses on the
 shape of the row, the multipliers or the active coordinates are needed. -/
 theorem replay_normalized {w : ℕ} {eqs ineqs : Array Row} {weights : Array Entry}
     {out : Array ℤ} (h : replayResidual w eqs ineqs weights = some out) :
     replayResidual w (eqs.map normalized) (ineqs.map normalized) weights = some out := by
-  have ref : Refines w id normalized := fun r hr => ⟨fits hr,update r⟩
-  apply replay_map rfl empty ref
-  simpa using h
+  exact transport (Related.normalize w eqs) (Related.normalize w ineqs) h
 
 /-- Keep every in-range term, including repetitions. Only for an out-of-range
 index do we have to inspect its total coefficient. A nonzero total must still
@@ -358,6 +401,178 @@ theorem replay_eq (w : ℕ) (eqs ineqs : Array Row) (weights : Array Entry) :
     ⟨(prune_fits w r).mpr h,fun k z => (same_update w r k z).symm⟩) _ _ _ _,
     replay_map emp empty (fun r h =>
       ⟨(prune_fits w r).mp h,same_update w r⟩) _ _ _ _⟩
+
+/-- A replay that selects only equalities from a common prefix cannot
+observe any of the later rows, or even the length of the suffix. -/
+theorem replay_prefix {w n : ℕ} {a b : Array Row} (d e : Array Row)
+    (ha : n ≤ a.size) (hb : n ≤ b.size) (same : ∀ i < n, a[i]! = b[i]!)
+    {weights : Array Entry} (used : ∀ x ∈ weights.toList, x.1 < n) :
+    replayResidual w a d weights = replayResidual w b e weights := by
+  have aux (l : List Entry) (z : Array ℤ) (s t : Array Bool)
+      (hs : n ≤ s.size) (ht : n ≤ t.size) (eq : ∀ j < n, s[j]! = t[j]!)
+      (u : ∀ x ∈ l, x.1 < n) : run w a d l z s = run w b e l z t := by
+    induction l generalizing z s t with
+    | nil => rfl
+    | cons x l ih =>
+      obtain ⟨i,v⟩ := x
+      have hi : i < n := u (i,v) List.mem_cons_self
+      have is := Nat.lt_of_lt_of_le hi hs
+      have it := Nat.lt_of_lt_of_le hi ht
+      have ea := Nat.lt_of_lt_of_le hi ha
+      have eb := Nat.lt_of_lt_of_le hi hb
+      simp only [run_cons,decide_eq_false (Nat.not_le.mpr is),decide_eq_false (Nat.not_le.mpr it),
+        eq i hi,ea,eb,↓reduceIte,same i hi]
+      split
+      · rfl
+      apply congrArg (advance w b[i]! v z)
+      funext x
+      apply ih _ _ _ (by simpa) (by simpa) _ (fun y hy => u _ (List.mem_cons_of_mem _ hy))
+      intro j hj
+      by_cases h : i = j
+      · subst j
+        rw [Array.getElem!_set!_self s _ _ is,Array.getElem!_set!_self t _ _ it]
+      · rw [Array.getElem!_set!_ne _ _ _ _ h,Array.getElem!_set!_ne _ _ _ _ h,eq j hj]
+  rw [from_array,from_array]
+  refine aux _ _ _ _ (by simp; omega) (by simp; omega) ?_ used
+  intro j hj
+  rw [getElem!_pos (Array.replicate (a.size+d.size) false) j (by simp; omega),
+    getElem!_pos (Array.replicate (b.size+e.size) false) j (by simp; omega)]
+  simp
+
+/- A binary trie for the intermediate integer vector. The depth is an
+explicit argument, so reduction only recurses on small natural numbers.
+No hash or repeated copy of a dense array is needed. -/
+inductive Tree where
+  | nil
+  | node (v : ℤ) (left right : Tree)
+
+namespace Tree
+
+def val : Tree → ℤ | nil => 0 | node z _ _ => z
+def lo : Tree → Tree | nil => nil | node _ a _ => a
+def hi : Tree → Tree | nil => nil | node _ _ b => b
+
+def get : ℕ → Tree → ℕ → ℤ
+  | 0,t,_ => t.val
+  | d+1,t,j => get d (if j % 2 = 0 then t.lo else t.hi) (j/2)
+
+def inc : ℕ → Tree → ℕ → ℤ → Tree
+  | 0,t,_,c => node (t.val + c) nil nil
+  | d+1,t,i,c =>
+    if i % 2 = 0 then node 0 (inc d t.lo (i/2) c) t.hi
+    else node 0 t.lo (inc d t.hi (i/2) c)
+
+@[simp] lemma zero (d j : ℕ) : get d nil j = 0 := by
+  induction d generalizing j with
+  | zero => rfl
+  | succ d ih => simp [get,lo,hi,ih]
+
+theorem lookup {d i j : ℕ} (t : Tree) (c : ℤ) (bi : i < 2^d) (bj : j < 2^d) :
+    get d (inc d t i c) j = if i = j then get d t j + c else get d t j := by
+  induction d generalizing t i j with
+  | zero =>
+    simp only [pow_zero] at bi bj
+    have h : i = j := by omega
+    simp [h,get,inc,val]
+  | succ d ih =>
+    rw [pow_succ] at bi bj
+    have a : i/2 < 2^d := by omega
+    have b : j/2 < 2^d := by omega
+    by_cases hx : i % 2 = 0 <;> by_cases hy : j % 2 = 0
+    · have e : i/2 = j/2 ↔ i = j := by omega
+      simp [inc,get,hx,hy,lo,ih _ a b,e]
+    · simp [inc,get,hx,hy,hi,show i ≠ j by omega]
+    · simp [inc,get,hx,hy,lo,show i ≠ j by omega]
+    · have e : i/2 = j/2 ↔ i = j := by omega
+      simp [inc,get,hx,hy,hi,ih _ a b,e]
+
+def vector (d w : ℕ) (t : Tree) : Array ℤ :=
+  (Array.range w).map (get d t)
+
+@[simp] theorem at_vector {j w : ℕ} (h : j < w) (t : Tree) (d : ℕ) :
+    (vector d w t)[j]! = get d t j := by
+  rw [getElem!_pos (vector d w t) j (by simpa [vector])]
+  simp [vector]
+
+theorem first (d w : ℕ) : vector d w nil = Array.replicate w 0 := by
+  ext i <;> simp [vector]
+
+def push (d : ℕ) (k : ℤ) (t : Tree) (e : Entry) : Tree :=
+  inc d t e.1 (e.2*k)
+
+theorem add_one {d w : ℕ} (bound : w ≤ 2^d) (t : Tree) (k : ℤ) (e : Entry)
+    (he : e.1 < w) : vector d w (push d k t e) = add k (vector d w t) e := by
+  apply Array.ext
+  · simp [vector,add]
+  · intro j h g
+    have hj : j < w := by simpa [vector] using h
+    rw [← getElem!_pos (vector d w (push d k t e)) j h,at_vector hj,push,
+      lookup t _ (Nat.lt_of_lt_of_le he bound) (Nat.lt_of_lt_of_le hj bound)]
+    simp only [add,Array.getElem_modify]
+    simp [vector]
+
+theorem fold {d w : ℕ} (bound : w ≤ 2^d) (t : Tree) (k : ℤ) (l : List Entry)
+    (h : Fits w l) : vector d w (l.foldl (push d k) t) =
+      l.foldl (add k) (vector d w t) := by
+  induction l generalizing t with
+  | nil => rfl
+  | cons e l ih =>
+    rw [List.foldl_cons,List.foldl_cons,ih _ (fun a ha => h _ (List.mem_cons_of_mem _ ha)),
+      add_one bound _ _ _ (h _ List.mem_cons_self)]
+
+def scan (d w : ℕ) (eqs ineqs : Array Row) : List Entry → Tree → Array Bool → Option Tree
+  | [], t, _ => some t
+  | (i,v)::l, t, seen =>
+    if i >= seen.size || seen[i]! || v == 0 then none else
+    let follow := fun (r : Row) (k : ℤ) =>
+      if r.toList.all (fun e => decide (e.1 < w)) then
+        scan d w eqs ineqs l (r.toList.foldl (push d k) t) (seen.set! i true)
+      else none
+    if i < eqs.size then follow eqs[i]! v
+    else if v > 0 then follow ineqs[i-eqs.size]! (-v) else none
+
+private theorem agree {d w : ℕ} (bound : w ≤ 2^d) (a b : Array Row) (l : List Entry)
+    (t : Tree) (s : Array Bool) :
+    run w a b l (vector d w t) s = (scan d w a b l t s).map (vector d w) := by
+  induction l generalizing t s with
+  | nil => rfl
+  | cons e l ih =>
+    obtain ⟨i,v⟩ := e
+    have go (r : Row) (k : ℤ) :
+        advance w r k (vector d w t) (fun z => run w a b l z (s.set! i true)) =
+        (if r.toList.all (fun e => decide (e.1 < w)) then
+          scan d w a b l (r.toList.foldl (push d k) t) (s.set! i true)
+        else none).map (vector d w) := by
+      apply Option.ext
+      intro out
+      rw [advance_iff]
+      have h : r.toList.all (fun e => decide (e.1 < w)) = true ↔ Fits w r.toList := by
+        simp only [Fits,List.all_eq_true,decide_eq_true_eq]
+      by_cases hf : Fits w r.toList
+      · rw [ite_eq_left (h.mpr hf),← fold bound _ _ _ hf,ih]
+        simp only [hf,true_and]
+      · rw [ite_eq_right (mt h.mp hf)]
+        simp [hf]
+    rw [run_cons,scan]
+    split
+    · rfl
+    dsimp only
+    split
+    · exact go _ _
+    split
+    · exact go _ _
+    · rfl
+
+def replay (d w : ℕ) (a b : Array Row) (weights : Array Entry) : Option Tree :=
+  scan d w a b weights.toList nil (Array.replicate (a.size+b.size) false)
+
+/-- Exact equality of the options, including every rejection path. -/
+theorem replay_eq {d w : ℕ} (bound : w ≤ 2^d) (a b : Array Row) (weights : Array Entry) :
+    replayResidual w a b weights = (replay d w a b weights).map (vector d w) := by
+  rw [from_array,← first d w,agree bound]
+  rfl
+
+end Tree
 
 /-- Width one. Two opposite entries at index one cancel exactly. Raw
 replay rejects the first one before reaching the cancellation. -/
