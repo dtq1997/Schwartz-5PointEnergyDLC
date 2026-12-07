@@ -13,9 +13,9 @@ private lemma packet {ws : Array Witness} {n k : ℕ} (inv : Inventory ws n k)
 
 /-- Once a witness is located in the registered data, the only remaining
 test is its signed residual and the positive axes for its claims. -/
-theorem guards : ∀ ws ∈ packets, ∀ w ∈ ws.toList, approvedModel w.model = true ∧
+theorem guards : ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, approvedModel w.model = true ∧
     (checkWitness w = true ↔ PositiveResidual w) := by
-  simp only [packets,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+  simp only [batchParts,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   exact ⟨packet inventory01 scope01,
     packet inventory02 scope02,
     packet inventory03 scope03,
@@ -31,7 +31,7 @@ theorem guards : ∀ ws ∈ packets, ∀ w ∈ ws.toList, approvedModel w.model 
     packet inventory13 scope13,
     packet inventory14 scope14⟩
 
-lemma accept_of_residual {ws : Array Witness} {w : Witness} (hs : ws ∈ packets)
+lemma accept_of_residual {ws : Array Witness} {w : Witness} (hs : ws ∈ batchParts)
     (hw : w ∈ ws.toList) (pos : PositiveResidual w) :
     approvedModel w.model = true ∧ checkWitness w = true := by
   obtain ⟨guard,check⟩ := guards ws hs w hw

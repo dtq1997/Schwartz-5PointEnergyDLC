@@ -1,6 +1,7 @@
 import FivePointMonotone.Solutions.Orders.B02.Gram
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Gram
+open OrderCertificate
 
 /- A second, direct check. Use the original dense replay instead of
 the binary tree, and the original checkClaim on every claim. -/
@@ -39,7 +40,7 @@ theorem accepted (w : Witness) (ht : w.model.three = false) (hg : w.model.geomet
 
 set_option maxRecDepth 12000
 set_option maxHeartbeats 4400000
-theorem small : checkWitness w06[116]! = true := by
+theorem small : checkWitness batch06Witnesses[116]! = true := by
   apply accepted <;> decide +kernel
 
 #print axioms small
