@@ -1,3 +1,5 @@
+import FivePointMonotone.Solutions.Orders.B02.SignBits
+import FivePointMonotone.Solutions.Orders.B02.Endpoints
 import FivePointMonotone.Solutions.Orders.B02.Linear
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Packed
@@ -103,7 +105,8 @@ elab "packedTotal% " src:ident j:num width:num k:num : term => do
 
 open Lean Elab Command in
 elab "geometric_case " out:ident " from " ws:ident src:ident j:num " bits " width:num
-    " axes " js:term:max " claims " k:num " cuts " "[" endsAt:num,* "]" : command => do
+    " axes " js:term:max " claims " k:num " cuts " "[" endsAt:num,* "]"
+    universal:(&"universal")? interior:(&"interior")? : command => do
   let wit ← `($ws[$j]!)
   let name (s : String) := mkIdent (out.getId.appendAfter s)
   let mut prev := Lean.Syntax.mkNumLit "0"
@@ -113,7 +116,7 @@ elab "geometric_case " out:ident " from " ws:ident src:ident j:num " bits " widt
     let next := name s!"_total_{b.getNat}"
     let step := name s!"_step_{b.getNat}"
     let full := name s!"_full_{b.getNat}"
-    elabCommand (← `(private def $next : Packed.Total := packedTotal% $src $j $width $b))
+    elabCommand (← `(private noncomputable def $next : Packed.Total := packedTotal% $src $j $width $b))
     elabCommand (← `(private theorem $step : Packed.segment $width $wit $prev $b $total = some $next := by
       decide +kernel))
     match last with
@@ -127,18 +130,36 @@ elab "geometric_case " out:ident " from " ws:ident src:ident j:num " bits " widt
   let ar := name "_arithmetic"
   match last with
   | none => elabCommand (← `(private theorem $ar : Packed.test $width $wit $js = true := by
+      apply Packed.bitTest_ok
       decide +kernel))
   | some h =>
     elabCommand (← `(private theorem $ar : Packed.test $width $wit $js = true := by
+      apply Packed.bitTest_ok
       have run := Packed.done (by decide +kernel) $h
-      unfold Packed.test
+      unfold Packed.bitTest
       rw [run]
       decide +kernel))
-  elabCommand (← `(private theorem $out : PositiveResidual $wit := by
-    refine Planes.positive (by decide +kernel) (by decide +kernel)
-      (Packed.checked (by decide +kernel) $ar) ?_
-    have n : ($wit).claims.size = $k := by decide +kernel
-    rw [n]
-    scan_axes 0 to $k))
+  let onCuts := name "_onCuts"
+  if universal.isSome then
+    let every := name "_any"
+    elabCommand (← `(theorem $every (cs : Array Claim) :
+        PositiveResidual { $wit with «claims» := cs } := by
+      exact Endpoints.any_claims (w := $wit) (by decide +kernel) (by decide +kernel)
+        (Packed.checked (by decide +kernel) $ar) (by decide +kernel) cs))
+    elabCommand (← `(theorem $onCuts : Endpoints.OnCuts $wit :=
+      fun cs _ => $every cs))
+    elabCommand (← `(example : ($wit).claims.size = $k := by decide +kernel))
+    elabCommand (← `(private theorem $out : PositiveResidual $wit := $every ($wit).claims))
+  else
+    if interior.isSome then
+      elabCommand (← `(theorem $onCuts : Endpoints.OnCuts $wit := by
+        exact Endpoints.onCuts (w := $wit) (by decide +kernel) (by decide +kernel)
+          (Packed.checked (by decide +kernel) $ar) (by decide +kernel)))
+    elabCommand (← `(private theorem $out : PositiveResidual $wit := by
+      refine Planes.positive (by decide +kernel) (by decide +kernel)
+        (Packed.checked (by decide +kernel) $ar) ?_
+      have n : ($wit).claims.size = $k := by decide +kernel
+      rw [n]
+      scan_axes 0 to $k))
 
 end FivePointMonotone.Solutions.Orders.Batches.Packed
