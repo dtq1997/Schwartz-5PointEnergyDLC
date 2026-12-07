@@ -454,6 +454,107 @@ theorem positive {w : Witness} {i : ℕ} (ht : w.model.three = true)
       rw [getElem!_pos _ i hi',block ps i hi']
       exact Array.all_eq_true'.mp hc p (by simpa using hp')
 
+/-! A binary search by the bits of a pair of ten-bit masks. Zero-based
+positions are stored as options, so index zero and absence are distinct. -/
+namespace Directory
+
+inductive Book where
+  | empty
+  | item (i : ℕ)
+  | fork (left right : Book)
+
+def left : Book → Book | .fork a _ => a | _ => .empty
+def right : Book → Book | .fork _ b => b | _ => .empty
+def value : Book → Option ℕ | .item i => some i | _ => none
+
+def query : ℕ → Book → ℕ → Option ℕ
+  | 0,b,_ => value b
+  | d+1,b,k => query d (if k % 2 = 0 then left b else right b) (k/2)
+
+def set : ℕ → Book → ℕ → ℕ → Book
+  | 0,_,_,n => .item n
+  | d+1,b,k,n =>
+    if k % 2 = 0 then .fork (set d (left b) (k/2) n) (right b)
+    else .fork (left b) (set d (right b) (k/2) n)
+
+lemma empty (d k : ℕ) : query d .empty k = none := by
+  induction d generalizing k with
+  | zero => rfl
+  | succ d ih => simp [query,left,right,ih]
+
+lemma placed {d i j : ℕ} (b : Book) (n : ℕ) (hi : i < 2^d) (hj : j < 2^d) :
+    query d (set d b i n) j = if i = j then some n else query d b j := by
+  induction d generalizing b i j with
+  | zero =>
+    simp only [pow_zero] at hi hj
+    have h : i = j := by omega
+    simp [h,query,set,value]
+  | succ d ih =>
+    rw [pow_succ] at hi hj
+    have a : i/2 < 2^d := by omega
+    have c : j/2 < 2^d := by omega
+    by_cases hx : i % 2 = 0 <;> by_cases hy : j % 2 = 0
+    · have e : i/2 = j/2 ↔ i = j := by omega
+      simp [set,query,hx,hy,left,ih _ a c,e]
+    · simp [set,query,hx,hy,right,show i ≠ j by omega]
+    · simp [set,query,hx,hy,left,show i ≠ j by omega]
+    · have e : i/2 = j/2 ↔ i = j := by omega
+      simp [set,query,hx,hy,right,ih _ a c,e]
+
+def small (p : Mask × Mask) : Bool := p.1 < 1024 && p.2 < 1024
+def key (p : Mask × Mask) : ℕ := 1024 * p.1 + p.2
+
+private lemma pack_bound (i j : ℕ) (hi : i < 1024) (hj : j < 1024) :
+    1024 * i + j < 1048576 := by omega
+
+private lemma pack_unique (a b c d : ℕ) (hb : b < 1024) (hd : d < 1024) :
+    1024*a + b = 1024*c + d ↔ a = c ∧ b = d := by omega
+
+lemma fits {p : Mask × Mask} (hp : small p) : key p < 2^20 := by
+  simp only [small,Bool.and_eq_true,decide_eq_true_eq] at hp
+  exact pack_bound _ _ hp.1 hp.2
+
+lemma injective {p q : Mask × Mask} (hp : small p) (hq : small q) :
+    key p = key q ↔ p = q := by
+  simp only [small,Bool.and_eq_true,decide_eq_true_eq] at hp hq
+  exact (pack_unique _ _ _ _ hp.2 hq.2).trans Prod.ext_iff.symm
+
+def update (bn : Book × ℕ) (p : Mask × Mask) :=
+  (if small p then set 20 bn.1 (key p) bn.2 else bn.1,bn.2+1)
+
+def find (ps : Pairs) (p : Mask × Mask) :=
+  if small p then query 20 (ps.toList.foldl update (.empty,0)).1 (key p) else index ps p
+
+/-- Exact even for repeated and out-of-range masks. -/
+theorem correct (ps : Pairs) : find ps = index ps := by
+  funext p
+  unfold find
+  split
+  · rename_i hp
+    have run (l : List (Mask × Mask)) (b : Book) (n : ℕ) :
+        query 20 (l.foldl update (b,n)).1 (key p) =
+        (l.foldl (fun (v,n) t => (if t == p then some n else v,n+1))
+          (query 20 b (key p),n)).1 := by
+      induction l generalizing b n with
+      | nil => rfl
+      | cons t l ih =>
+        simp only [List.foldl_cons,update]
+        rw [ih]
+        by_cases ht : small t = true
+        · rw [ite_eq_left ht,placed _ _ (fits ht) (fits hp)]
+          simp only [injective ht hp,beq_iff_eq]
+        · have hne : t ≠ p := by rintro rfl; contradiction
+          simp [ht,hne]
+    simpa only [index,empty] using run ps.toList .empty 0
+  · rfl
+
+end Directory
+
+def quick (ms : Array Mask) : Array Row :=
+  (raw ms (insert (Directory.find (nested ms)))).toArray
+
+theorem quick_eq (ms : Array Mask) : quick ms = front ms := by rw [quick,Directory.correct]; rfl
+
 /-- A list of strictly positive coordinates; each claim only needs
 one of them. In particular the list need not exhaust the support. -/
 def covers (w : Witness) (js : List ℕ) (t : Batches.Sparse.Tree) : Bool :=
@@ -463,7 +564,7 @@ def covers (w : Witness) (js : List ℕ) (t : Batches.Sparse.Tree) : Bool :=
       axisActive (oriented p) ⟨ps[i/10]!.1,some ps[i/10]!.2⟩)
 
 def visit (w : Witness) : Option Batches.Sparse.Tree :=
-  let a := front w.model.allowed
+  let a := quick w.model.allowed
   Sorted.walk 12 (10 * (nested w.model.allowed).size) a.size w.multipliers.toList 0 a.toList .nil
 
 def test (w : Witness) (js : List ℕ) := (visit w).any (covers w js)
@@ -483,7 +584,7 @@ theorem positiveMany {w : Witness} {js : List ℕ} (ht : w.model.three = true)
     have eq : replayResidual (10*ps.size) (front ms) #[] w.multipliers =
         some (vector 12 (10*ps.size) t) := by
       apply Sorted.checked hw
-      simpa only [visit,ms,Array.toList_empty,List.append_nil] using hr
+      simpa only [visit,quick_eq,ms,Array.toList_empty,List.append_nil] using hr
     unfold PositiveResidual
     rw [buildSystem,ite_eq_left ht,program]
     simp only [slots,hs,size_blocks,equations,hf,restrictions,hg,Bool.false_eq_true,↓reduceIte]
@@ -520,6 +621,200 @@ theorem double : PositiveResidual w14[115]! := by
 theorem medium : PositiveResidual w14[98]! := by
   apply positiveMany (js := [84]) <;> decide +kernel
 
+
+def arithmetic (w : Witness) (js : List ℕ) : Bool :=
+  let ps := nested w.model.allowed
+  (visit w).any fun t => nn t && js.all fun i => i < 10 * ps.size && 0 < get 12 t i
+
+def activeHere (w : Witness) (js : List ℕ) (p : Claim) : Bool :=
+  let ps := nested w.model.allowed
+  js.any fun i => axisActive (oriented p) ⟨ps[i/10]!.1,some ps[i/10]!.2⟩
+
+def part (w : Witness) (js : List ℕ) (a b : ℕ) :=
+  w.claims.all (activeHere w js) a b
+
+lemma join {w : Witness} {js : List ℕ} {a b c : ℕ}
+    (x : part w js a b = true) (y : part w js b c = true) : part w js a c = true := by
+  unfold part at *
+  rw [Array.all_iff_forall] at *
+  intro i hi h
+  by_cases e : i < b
+  · exact x i hi ⟨h.1,e⟩
+  · exact y i hi ⟨le_of_not_gt e,h.2⟩
+
+theorem assemble {w : Witness} {js : List ℕ} {k : ℕ}
+    (har : arithmetic w js = true) (sz : w.claims.size = k) (h : part w js 0 k = true) :
+    test w js = true := by
+  subst k
+  unfold arithmetic at har
+  unfold test
+  cases e : visit w with
+  | none => simp [e] at har
+  | some t =>
+    rw [e] at har
+    exact Bool.and_eq_true_iff.mpr ⟨har,h⟩
+
+local syntax "split_here " num " to " num : tactic
+macro_rules
+  | `(tactic| split_here $a:num to $b:num) => do
+    let lo := a.getNat
+    let hi := b.getNat
+    if hi ≤ lo + 24 then
+      `(tactic| decide +kernel)
+    else
+      let mid := Lean.Syntax.mkNumLit (toString ((lo+hi)/2))
+      `(tactic| (refine join (b := $mid) ?_ ?_; split_here $a to $mid; split_here $mid to $b))
+
+namespace Chunks
+open Batches.Sparse Batches.Sparse.Tree
+
+/-- The first admissible index after consuming this prefix. -/
+def afterRows (l : List Entry) (base : ℕ) := l.foldl (fun _ x => x.1+1) base
+
+lemma append {d w n : ℕ} {a b : List Entry} {all : List Row} {base : ℕ} {t u z : Tree}
+    (x : Sorted.walk d w n a base (all.drop base) t = some u)
+    (y : Sorted.walk d w n b (afterRows a base) (all.drop (afterRows a base)) u = some z) :
+    Sorted.walk d w n (a ++ b) base (all.drop base) t = some z := by
+  induction a generalizing base t with
+  | nil =>
+    change some t = some u at x
+    cases x
+    exact y
+  | cons e a ih =>
+    obtain ⟨i,v⟩ := e
+    rw [Sorted.walk] at x
+    rw [List.cons_append,Sorted.walk]
+    split at x
+    · contradiction
+    rename_i ok
+    rw [ite_eq_right ok]
+    have ib : base ≤ i := by
+      simp only [Bool.not_eq_true,Bool.or_eq_false_iff,decide_eq_false_iff_not] at ok
+      exact Nat.le_of_not_lt ok.1
+    rw [List.drop_drop,Nat.add_sub_of_le ib] at x ⊢
+    by_cases hi : i < all.length
+    · simp only [List.drop_eq_getElem_cons hi] at x ⊢
+      change Sorted.walk d w n b (afterRows a (i+1)) (all.drop (afterRows a (i+1))) u = some z at y
+      split at x
+      · rename_i fits
+        rw [ite_eq_left fits]
+        split at x
+        · rename_i eq
+          rw [ite_eq_left eq]
+          exact ih x y
+        · rename_i ie
+          rw [ite_eq_right ie]
+          split at x
+          · rename_i pos
+            rw [ite_eq_left pos]
+            exact ih x y
+          · contradiction
+      · contradiction
+    · rw [List.drop_eq_nil_of_le (Nat.le_of_not_lt hi)] at x
+      contradiction
+
+def segment (w : Witness) (a b : ℕ) (t : Tree) : Option Tree :=
+  let rs := quick w.model.allowed
+  let ws := w.multipliers.toList
+  let base := afterRows (ws.take a) 0
+  Sorted.walk 12 (10 * (nested w.model.allowed).size) rs.size ((ws.take b).drop a)
+    base (rs.toList.drop base) t
+
+lemma extend {w : Witness} {a b : ℕ} {u z : Tree} (le : a ≤ b)
+    (x : segment w 0 a .nil = some u) (y : segment w a b u = some z) :
+    segment w 0 b .nil = some z := by
+  simp only [segment,List.take_zero,List.drop_zero,show afterRows [] 0 = 0 from rfl] at x y ⊢
+  have hx := append (all := (quick w.model.allowed).toList) (base := 0) x y
+  have eq : (w.multipliers.toList.take a ++ (w.multipliers.toList.take b).drop a) =
+      w.multipliers.toList.take b := by
+    simpa only [List.take_take,min_eq_left le] using
+      List.take_append_drop a (w.multipliers.toList.take b)
+  rw [eq] at hx
+  exact hx
+
+lemma done {w : Witness} {n : ℕ} {t : Tree} (sz : w.multipliers.size = n)
+    (h : segment w 0 n .nil = some t) : visit w = some t := by
+  subst n
+  have eq : w.multipliers.toList.take w.multipliers.size = w.multipliers.toList :=
+    List.take_of_length_le (by simp)
+  simpa [segment,visit,afterRows,eq] using h
+
+end Chunks
+
+open Lean in
+deriving instance Lean.ToExpr for Batches.Sparse.Tree
+
+/- Quote only a proposed intermediate vector. Each equality to the
+previous vector is subsequently rechecked in the kernel. -/
+private def hint (w : Witness) (k : ℕ) :=
+  let ms := w.model.allowed
+  let ps := nested ms
+  let idx := table ps
+  let rs := raw ms (insert idx.get?)
+  Sorted.walk 12 (10 * ps.size) rs.length (w.multipliers.toList.take k) 0 rs .nil
+
+open Lean in
+elab "prefixTree% " src:ident j:num k:num : term => do
+  let n ← Lean.Elab.realizeGlobalConstNoOverloadWithInfo src
+  let some (.lit (.strVal s)) := (← getConstInfo n).value?
+    | throwErrorAt src "expected the registered batch literal"
+  let ws ← IO.ofExcept (decodeBatch s)
+  let some w := ws[j.getNat]? | throwErrorAt j "witness index out of range"
+  let some t := hint w k.getNat | throwErrorAt k "replay prefix failed"
+  return toExpr t
+
+deriving instance DecidableEq for Batches.Sparse.Tree
+
+set_option maxHeartbeats 64000000
+
+private def tree27 : Batches.Sparse.Tree := prefixTree% batch03Data 11 27
+private theorem step27 : Chunks.segment w03[11]! 0 27 .nil = some tree27 := by
+  decide +kernel
+
+private def tree55 : Batches.Sparse.Tree := prefixTree% batch03Data 11 55
+private theorem step55 : Chunks.segment w03[11]! 27 55 tree27 = some tree55 := by
+  decide +kernel
+
+private def tree74 : Batches.Sparse.Tree := prefixTree% batch03Data 11 74
+private theorem step74 : Chunks.segment w03[11]! 55 74 tree55 = some tree74 := by
+  decide +kernel
+
+private def tree85 : Batches.Sparse.Tree := prefixTree% batch03Data 11 85
+private theorem step85 : Chunks.segment w03[11]! 74 85 tree74 = some tree85 := by
+  decide +kernel
+
+private def tree104 : Batches.Sparse.Tree := prefixTree% batch03Data 11 104
+private theorem step104 : Chunks.segment w03[11]! 85 104 tree85 = some tree104 := by
+  decide +kernel
+
+private def tree132 : Batches.Sparse.Tree := prefixTree% batch03Data 11 132
+private theorem step132 : Chunks.segment w03[11]! 104 132 tree104 = some tree132 := by
+  decide +kernel
+
+private def tree143 : Batches.Sparse.Tree := prefixTree% batch03Data 11 143
+private theorem step143 : Chunks.segment w03[11]! 132 143 tree132 = some tree143 := by
+  decide +kernel
+
+/-- Seven independent prefix comparisons certify all 143 signed multipliers. -/
+theorem arithmetic03 : arithmetic w03[11]! [530,200,342] = true := by
+  have p55 := Chunks.extend (by decide) step27 step55
+  have p74 := Chunks.extend (by decide) p55 step74
+  have p85 := Chunks.extend (by decide) p74 step85
+  have p104 := Chunks.extend (by decide) p85 step104
+  have p132 := Chunks.extend (by decide) p104 step132
+  have p143 := Chunks.extend (by decide) p132 step143
+  have run := Chunks.done (by decide +kernel) p143
+  unfold arithmetic
+  rw [run]
+  decide +kernel
+
+theorem many : PositiveResidual w03[11]! := by
+  refine positiveMany (js := [530,200,342]) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  apply assemble (k := 629) arithmetic03 (by decide +kernel)
+  split_here 0 to 629
+
+
 end FivePointMonotone.Solutions.Orders.Batches.Fast
 
 open FivePointMonotone FivePointMonotone.OrderCertificate FivePointMonotone.Solutions.Orders
@@ -554,3 +849,19 @@ def DoubleThree : Prop := PositiveResidual w14[115]!
 #audit_task Fast.double : DoubleThree
 def MediumThree : Prop := PositiveResidual w14[98]!
 #audit_task Fast.medium : MediumThree
+def DirectoryLaw : Prop := ∀ ps, Fast.Directory.find ps = Fast.index ps
+def QuickLaw : Prop := ∀ ms, Fast.quick ms = Fast.front ms
+#audit_task Fast.Directory.correct : DirectoryLaw
+#audit_task Fast.quick_eq : QuickLaw
+
+def Checkpoint : Prop := ∀ {w : Witness} {a b : ℕ} {u z : Sparse.Tree}, a ≤ b →
+    Fast.Chunks.segment w 0 a .nil = some u → Fast.Chunks.segment w a b u = some z →
+    Fast.Chunks.segment w 0 b .nil = some z
+def FinishWalk : Prop := ∀ {w : Witness} {n : ℕ} {t : Sparse.Tree}, w.multipliers.size = n →
+    Fast.Chunks.segment w 0 n .nil = some t → Fast.visit w = some t
+#audit_task Fast.Chunks.extend : Checkpoint
+#audit_task Fast.Chunks.done : FinishWalk
+def ArithmeticThree : Prop := Fast.arithmetic w03[11]! [530,200,342] = true
+#audit_task Fast.arithmetic03 : ArithmeticThree
+def ManyThree : Prop := PositiveResidual w03[11]!
+#audit_task Fast.many : ManyThree
