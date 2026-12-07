@@ -87,6 +87,17 @@ theorem checked : AllBatchesSpec ↔ Residuals := by
 theorem coverage (h : Residuals) : CoverageSpec batchParts :=
   b06_spec index (checked.mpr h)
 
+theorem three_checked : AllBatchesSpec ↔ Two.ThreeResiduals :=
+  checked.trans Two.reduced
+
+theorem three_coverage (h : Two.ThreeResiduals) : CoverageSpec batchParts :=
+  coverage (Two.reduced.mpr h)
+
+def RemainingArithmetic : Prop := AllBatchesSpec ↔ Two.ThreeResiduals
+def RemainingCover : Prop := Two.ThreeResiduals → CoverageSpec batchParts
+#audit_task three_checked : RemainingArithmetic
+#audit_task three_coverage : RemainingCover
+
 def SameIndex : Prop := Enumeration.Decimal.registered = candidateList
 def Index : Prop := IndexSpec candidateList
 def BatchesEq : Prop := packets = batchParts
