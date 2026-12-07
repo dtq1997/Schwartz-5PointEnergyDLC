@@ -2,7 +2,7 @@ import FivePointMonotone.Solutions.Orders.Integration
 import FivePointMonotone.Solutions.Orders.B07
 import FivePointMonotone.Solutions.Main.M1
 import FivePointMonotone.Solutions.Main.M2
-import FivePointMonotone.Solutions.Main.M3
+import FivePointMonotone.Solutions.Main.M3.Integrated
 import FivePointMonotone.Verification.TaskAudit
 
 /- This file assembles independently submitted proofs. In particular, the
@@ -81,6 +81,36 @@ theorem high (h : Needed) : HighMinimumReduction :=
 
 theorem halfline (h : Needed) : PositiveHalfLineClassification :=
   m2_of (high h)
+
+/-- A geometric use of the data only needs the surviving claims of
+three-factor models. Keep the original model and every signed weight. -/
+def ThreeNeeded : Prop :=
+  ∀ ws ∈ packets, ∀ w ∈ ws.toList, w.model.three = true →
+    ∀ p ∈ w.claims.toList, Balance.ruledOut p.ranks = false →
+      PositiveResidual (single w p)
+
+theorem needed_iff : Needed ↔ ThreeNeeded := by
+  refine ⟨fun h ws hs w hw _ => h ws hs w hw,?_⟩
+  intro h ws hs w hw p hp keep
+  cases e : w.model.three with
+  | true => exact h ws hs w hw e p hp keep
+  | false =>
+    obtain ⟨r,hr,hn,ha⟩ := Two.complete ws hs w hw e
+    refine ⟨r,hr,hn,?_⟩
+    simpa only [single,List.toList_toArray,List.forall_mem_singleton] using ha p hp
+
+theorem high_of_three (h : ThreeNeeded) : HighMinimumReduction :=
+  high (needed_iff.mpr h)
+
+theorem halfline_of_three (h : ThreeNeeded) : PositiveHalfLineClassification :=
+  halfline (needed_iff.mpr h)
+
+def SameNeed : Prop := Needed ↔ ThreeNeeded
+def HighThree : Prop := ThreeNeeded → HighMinimumReduction
+def HalfThree : Prop := ThreeNeeded → PositiveHalfLineClassification
+#audit_task needed_iff : SameNeed
+#audit_task high_of_three : HighThree
+#audit_task halfline_of_three : HalfThree
 
 theorem both (f4 : FifthMomentBound) (lo : LowMomentBounds) (six : SixthMomentBound) (h : Needed) :
     FiniteIntervalClassification ∧ PositiveHalfLineClassification := by
