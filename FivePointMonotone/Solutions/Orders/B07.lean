@@ -171,21 +171,19 @@ private theorem ite_yield {α : Type} (p : Prop) [Decidable p] (a b : α) :
       pure (ForInStep.yield (if p then a else b)) := by
   by_cases h : p <;> simp [h]
 
-private theorem chain_toList_eq_of_lt_ten (q : RankOrder) (hm : q.foldl max 0 < 10) :
+private theorem chain_toList_eq_of_lt_ten (q : RankOrder) (_hm : q.foldl max 0 < 10) :
     (chain q).toList = chainList q (q.foldl max 0 + 1) := by
-  unfold chain
-  generalize q.foldl max 0 = m at hm ⊢
-  match m, hm with
-  | 0, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 1, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 2, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 3, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 4, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 5, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 6, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 7, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 8, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
-  | 9, _ => simp [ite_yield, chainList, stepLevel, List.range, List.range', Id.run]
+  have iter (n : ℕ) :
+      (List.range n).foldl (fun z : Array Mask × Mask => fun a =>
+        let c := stepLevel q a z.2
+        (z.1.push c,c)) (#[0],0) = ((chainList q n).toArray,(chainList q n).getLast!) := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [List.range_succ,List.foldl_append,ih]
+      simp [chainList]
+  have h := congrArg (fun z : Array Mask × Mask => z.1.toList) (iter (q.foldl max 0 + 1))
+  simpa [chain,ite_yield,← List.range_eq_range',List.idRun_foldlM,stepLevel] using h
 
 private theorem realizes_eq_of_rank_eq {X : Config} {q : RankOrder} (hR : Realizes X q)
     {e f : Nat} (he : e < 10) (hf : f < 10) (h : q[e]! = q[f]!) :
@@ -294,7 +292,7 @@ private theorem foldl_max_real_eq {X : Config} {q : RankOrder}
     intro e he
     have hqle : q[e]! ≤ q[e_max]! := by
       rw [hq_max]
-      exact foldl_max_ge_of_mem q e (by omega)
+      exact foldl_max_ge_of_mem q e (hqsize.symm ▸ he)
     by_cases hlt : q[e]! < q[e_max]!
     · exact le_of_lt ((hR e he e_max he_max).mpr hlt)
     · exact le_of_eq (realizes_eq_of_rank_eq hR he he_max (by omega))
@@ -404,7 +402,7 @@ theorem b07 : PrefixExpansion := by
   let u : Nat → ℝ := fun r => edgeInner X (rep r)
   have hu_eq : ∀ e < 10, edgeInner X e = u (q[e]!) := by
     intro e he
-    have hle : q[e]! ≤ m := foldl_max_ge_of_mem q e (by omega)
+    have hle : q[e]! ≤ m := foldl_max_ge_of_mem q e (hqsize.symm ▸ he)
     have ⟨hr1, hr2⟩ := hrep (q[e]!) hle
     exact realizes_eq_of_rank_eq hReal he hr1 hr2.symm
   have hu_strict : ∀ r₁ r₂, r₁ < r₂ → r₂ ≤ m → u r₁ < u r₂ := by
@@ -579,7 +577,7 @@ theorem b07 : PrefixExpansion := by
       have he : e < 10 := edge_lt_ten i j hij
       have hipe : ip X i j = edgeInner X e := (edgeInner_edge X i j hij).symm
       set k := q[e]!
-      have hk : k ≤ m := foldl_max_ge_of_mem q e (by omega)
+      have hk : k ≤ m := foldl_max_ge_of_mem q e (hqsize.symm ▸ he)
       rw [hch_list, hch_map, List.filter_map, List.map_map]
       have hfilt : (List.range (m + 2)).filter
           ((fun c => hasEdge c e) ∘ fun r => (chainList q (m + 1)).getD r 0) =
@@ -590,8 +588,9 @@ theorem b07 : PrefixExpansion := by
           rw [hgetD_eq r hr, hasEdge, testBit_chainList q (m + 1) r (by omega) e]
           simp [he, k]
         have hsplit : List.range (m + 2) = List.range (k + 1) ++ List.range' (k + 1) (m + 1 - k) := by
-          rw [← range'_eq_range_zero, ← range'_eq_range_zero, ← List.range'_append]
-          congr 1; omega
+          have len : k + 1 + (m + 1 - k) = m + 2 := by omega
+          simpa only [Nat.one_mul,Nat.zero_add,len,range'_eq_range_zero] using
+            (List.range'_append (s := 0) (step := 1) (m := k + 1) (n := m + 1 - k)).symm
         rw [hsplit, List.filter_append]
         have hleft : (List.range (k + 1)).filter
             ((fun c => hasEdge c e) ∘ fun r => (chainList q (m + 1)).getD r 0) = [] := by
@@ -646,7 +645,7 @@ theorem b07 : PrefixExpansion := by
     have he : e < 10 := edge_lt_ten i j hij
     have hipe : ip X i j = edgeInner X e := (edgeInner_edge X i j hij).symm
     set k := q[e]!
-    have hk : k ≤ m := foldl_max_ge_of_mem q e (by omega)
+    have hk : k ≤ m := foldl_max_ge_of_mem q e (hqsize.symm ▸ he)
     rw [hmax_eq, hipe, hu_eq e he, hch_list, hch_map, List.filter_map, List.map_map]
     have hfilt : (List.range (m + 2)).filter
         ((fun c => !hasEdge c e) ∘ fun r => (chainList q (m + 1)).getD r 0) =
@@ -662,8 +661,9 @@ theorem b07 : PrefixExpansion := by
         · have hgt : k < r := by omega
           simp [hle, hgt, k]
       have hsplit : List.range (m + 2) = List.range (k + 1) ++ List.range' (k + 1) (m + 1 - k) := by
-        rw [← range'_eq_range_zero, ← range'_eq_range_zero, ← List.range'_append]
-        congr 1; omega
+        have len : k + 1 + (m + 1 - k) = m + 2 := by omega
+        simpa only [Nat.one_mul,Nat.zero_add,len,range'_eq_range_zero] using
+          (List.range'_append (s := 0) (step := 1) (m := k + 1) (n := m + 1 - k)).symm
       rw [hsplit, List.filter_append]
       have hleft : (List.range (k + 1)).filter
           ((fun c => !hasEdge c e) ∘ fun r => (chainList q (m + 1)).getD r 0) =
