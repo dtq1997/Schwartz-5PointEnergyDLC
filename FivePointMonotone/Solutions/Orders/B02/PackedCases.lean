@@ -1,6 +1,5 @@
 import FivePointMonotone.Solutions.Orders.B02.SignBits
 import FivePointMonotone.Solutions.Orders.B02.Endpoints
-import FivePointMonotone.Solutions.Orders.B02.Linear
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Packed
 open Triple OrderCertificate Fast.Chunks
@@ -53,7 +52,7 @@ lemma append {d w n : ℕ} {a b : List Entry} {all : List Row} {base : ℕ} {t u
 
 def directoryRows (w : Witness) : List Row :=
   let idx := Planes.directory w.model.allowed
-  (Ordinary.equations w.model idx).toList ++ (Ordinary.smaller w.model idx).toList
+  (Ordinary.equations w.model idx).toList ++ (Bands.restrictions w.model idx).toList
 
 def segment (bits : ℕ) (w : Witness) (a b : ℕ) (t : Total) : Option Total :=
   let idx := Planes.directory w.model.allowed
@@ -79,7 +78,7 @@ lemma done {bits : ℕ} {w : Witness} {n : ℕ} {t : Total} (sz : w.multipliers.
   subst n
   have eq : w.multipliers.toList.take w.multipliers.size = w.multipliers.toList :=
     List.take_of_length_le (by simp)
-  simpa [segment,directoryRows,Ordinary.equations_eq,Ordinary.smaller_eq,visit,afterRows,eq] using h
+  simpa [segment,directoryRows,visit,afterRows,eq] using h
 
 /- The interpreter is eager. Build its hash table once, even when many
 terms use the same pair. The kernel independently checks each segment

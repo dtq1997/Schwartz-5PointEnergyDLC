@@ -1,4 +1,5 @@
-import FivePointMonotone.Solutions.Orders.B02.Planes
+import FivePointMonotone.Solutions.Orders.B02.Linear
+import FivePointMonotone.Solutions.Orders.B02.Bands
 
 namespace FivePointMonotone.Solutions.Orders.Batches.Packed
 open OrderCertificate Triple Batches.Sparse.Tree
@@ -180,12 +181,24 @@ lemma follow {b d w n : ℕ} (bound : w ≤ 2^d)
           · contradiction
       · contradiction
 
-def visit (b : ℕ) (x : Witness) :=
+def reference (b : ℕ) (x : Witness) :=
   let m := x.model
   let idx := Planes.directory m.allowed
   let a := Planes.eqs m idx
   let c := Planes.ineqs m idx
   walk b (Planes.width m) a.size x.multipliers.toList 0 (a.toList ++ c.toList) start
+
+def visit (b : ℕ) (x : Witness) :=
+  let m := x.model
+  let idx := Planes.directory m.allowed
+  let a := Ordinary.equations m idx
+  let c := Bands.restrictions m idx
+  walk b (Planes.width m) a.size x.multipliers.toList 0 (a.toList ++ c.toList) start
+
+/-- Computing the support once per quadratic and constructing stress
+columns backwards changes neither row numbers nor the integer sum. -/
+theorem visit_eq (b : ℕ) (x : Witness) : visit b x = reference b x := by
+  simp only [visit,reference,Ordinary.equations_eq,Bands.restrictions_eq]
 
 def valid (b : ℕ) (x : Witness) (js : List ℕ) (s : Total) : Bool :=
   let B := base b
@@ -202,7 +215,8 @@ theorem checked {x : Witness} {js : List ℕ} {b : ℕ} (bound : Planes.width x.
   | some s =>
     simp only [hv,Option.any_some,valid,Bool.and_eq_true,List.all_eq_true,decide_eq_true_eq] at h
     obtain ⟨⟨size,ok⟩,pos⟩ := h
-    unfold visit at hv
+    rw [visit_eq] at hv
+    unfold reference at hv
     obtain ⟨t,run,eq,limit⟩ := follow bound _ _ _ (blank b 13 _) hv
     rw [← eq] at ok pos
     have hb : 0 < base b := by omega

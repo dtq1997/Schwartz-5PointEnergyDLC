@@ -54,7 +54,8 @@ def visit (b : ℕ) (x : Witness) :=
   Packed.walk b (Planes.width m) a.size x.multipliers.toList 0 (a.toList ++ c.toList) Packed.start
 
 theorem same (b : ℕ) (x : Witness) : Packed.visit b x = visit b x := by
-  unfold Packed.visit visit
+  rw [Packed.visit_eq]
+  unfold Packed.reference visit
   dsimp only
   rw [Planes.directory_eq,correct]
   rfl
