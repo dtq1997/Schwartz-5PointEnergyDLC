@@ -90,10 +90,9 @@ theorem from_slice {parts : List (Array Witness)} (h : Slice parts false) : Rema
   obtain ⟨_,_,w,_,hw⟩ := h q hq keep
   exact ⟨w,hw⟩
 
-theorem covered {payloads : List String} (hc : CoverageBy payloads) : Covered := by
-  obtain ⟨_,_,h⟩ := hc
+theorem covered {parts : List (Array Witness)} (hc : CoverageSpec parts) : Covered := by
   intro q hq
-  obtain ⟨_,_,w,_,hm,hw,ha⟩ := h q hq
+  obtain ⟨_,_,w,_,hm,hw,ha⟩ := hc q hq
   exact ⟨w,hm,hw,ha⟩
 
 lemma increments (expand : PrefixExpansion) {f : ℝ → ℝ} {X : Config} {q : RankOrder}
@@ -160,13 +159,14 @@ end Reduction
 theorem m3_of (geo : GeometricAdmissibility)
     (two : TwoFactorLift) (three : ThreeFactorLift) (expand : PrefixExpansion)
     {payloads : List String} (cov : CoverageBy payloads) : HighMinimumReduction :=
-  Reduction.fromClaims geo two three expand (Reduction.covered cov)
+  let ⟨_, _, h⟩ := cov
+  Reduction.fromClaims geo two three expand (Reduction.covered h)
 
 /-- The registered conditional statement uses the complete original coverage.
 The Gram comparison is internal to the proof and changes no input. -/
 theorem m3_conditional (geo : GeometricAdmissibility) (two : TwoFactorLift)
     (coverage : CoverageComplete) (three : ThreeFactorLift) : HighMinimumReduction :=
-  m3_of geo two three Orders.b07 (payloads := coveragePayloads) coverage
+  Reduction.fromClaims geo two three Orders.b07 (Reduction.covered coverage)
 
 end
 end FivePointMonotone.Solutions.Main

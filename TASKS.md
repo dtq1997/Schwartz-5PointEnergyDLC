@@ -18,7 +18,7 @@
 | F-10 | [正半轴完全单调势的严格 Taylor 系数](Tasks/Foundation/F-10.md) | F-9 | 已验收 · [#9](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/9) |
 | F-11 | [Gram 平方和证书的正确性与唯一等号](Tasks/Foundation/F-11.md) | F-1, F-7 | 已验收 · [#10](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/10) |
 | F-12 | [负 Riesz 专用混合四次势](Tasks/Foundation/F-12.md) | F-11 | 已验收 · [#11](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/11) |
-| F-13 | [六阶矩的锐下界](Tasks/Foundation/F-13.md) | F-11 | [#12](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/12) · [@DivergentNonsense](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/12#issuecomment-7462098538) |
+| F-13 | [六阶矩的锐下界](Tasks/Foundation/F-13.md) | F-11 | 已验收 · [#12](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/12) |
 | F-14 | [大圆上的五点接触界](Tasks/Foundation/F-14.md) | F-1 | 已验收 · [#13](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/13) |
 | RZ-1 | [正指数极小构型的镜面对称](Tasks/Riesz/RZ-1.md) | G-1, G-2, G-13 | 已验收 · [#14](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/14) |
 | RZ-2 | [正指数存在性与两深度归约](Tasks/Riesz/RZ-2.md) | F-1, RZ-1, G-2, G-5 | 已验收 · [#15](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/15) |
@@ -36,7 +36,7 @@
 | RZ-14 | [临界参考曲线的均值梯度双侧包围](Tasks/Riesz/RZ-14.md) | RZ-3, RZ-10, RZ-12, RZ-13 | 已验收 · [#27](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/27) |
 | RZ-15 | [大指数窄条带的驻点排除](Tasks/Riesz/RZ-15.md) | RZ-10 | 已验收 · [#28](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/28) |
 | RZ-16 | [相变指数两端的有理幂证书](Tasks/Riesz/RZ-16.md) | RZ-3 | 已验收 · [#29](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/29) |
-| RZ-17 | [有理核的唯一极小构型](Tasks/Riesz/RZ-17.md) | F-1, F-3, F-12 | [#30](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/30) · [@Fenyutanchan](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/30#issuecomment-7463855502) |
+| RZ-17 | [有理核的唯一极小构型](Tasks/Riesz/RZ-17.md) | F-1, F-3, F-12 | 已验收 · [#30](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/30) |
 | G-1 | [驻点应力的负方向与三维满张成](Tasks/Geometry/G-1.md) | F-1, G-13 | 已验收 · [#31](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/31) |
 | G-2 | [正重心与秩二应力分解](Tasks/Geometry/G-2.md) | F-1, G-1, G-13 | 已验收 · [#32](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/32) |
 | G-3 | [居中三角形的正重心与三次参数恒等式](Tasks/Geometry/G-3.md) | 公共定义 | 已验收 · [#33](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/33) |
@@ -60,12 +60,12 @@
 | G-21 | [正 Plücker 坐标与互补行列式](Tasks/Geometry/G-21.md) | 公共定义 | 已验收 · [#51](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/51) |
 | B01 | [完备枚举与规范弦序表](Tasks/Orders/B01.md) | 公共定义 | [#52](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/52#issuecomment-7466340056) |
 | B02 | [全部固定弦序证书的接受定理](Tasks/Orders/B02.md) | 公共定义 | [#53](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/53) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/53#issuecomment-7466898315) |
-| B03 | [族外极小者产生保留弦序](Tasks/Orders/B03.md) | F-1, F-2, F-8, G-10, G-12, G-13 | [#54](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/54) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/54#issuecomment-7465408120) |
-| B04 | [二因子约束由真实构型满足](Tasks/Orders/B04.md) | F-1, F-4, F-5, F-13, G-11 | [#55](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/55) · [@qq290637843](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/55#issuecomment-7465456672) |
+| B03 | [族外极小者产生保留弦序](Tasks/Orders/B03.md) | F-1, F-2, F-8, G-10, G-12, G-13 | 已验收 · [#54](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/54) |
+| B04 | [二因子约束由真实构型满足](Tasks/Orders/B04.md) | F-1, F-4, F-5, F-13, G-11 | 已验收 · [#55](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/55) |
 | B07 | [弦序的距离与边力增量展开](Tasks/Orders/B07.md) | 公共定义 | 已验收 · [#56](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/56) |
-| B08 | [三因子约束及强化行由真实构型满足](Tasks/Orders/B08.md) | F-1, F-2, F-4, F-5, F-13, G-11, G-12 | [#57](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/57) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/57#issuecomment-7465707711) |
+| B08 | [三因子约束及强化行由真实构型满足](Tasks/Orders/B08.md) | F-1, F-2, F-4, F-5, F-13, G-11, G-12 | 已验收 · [#57](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/57) |
 | B05 | [整数重放的通用正确性](Tasks/Orders/B05.md) | 公共定义 | 已验收 · [#58](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/58) |
 | B06 | [合并证书与全弦序覆盖](Tasks/Orders/B06.md) | B01, B02 | [#59](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/59) · [@qq290637843](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/59#issuecomment-7466562169) |
 | M-1 | [有限区间完全单调势主定理](Tasks/Main/M-1.md) | F-1, F-2, F-3, F-4, F-13, F-9, M-3 | 条件证明已合并 · [#60](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/60) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/60#issuecomment-7465623888) |
 | M-2 | [整个正半轴上的完全单调势推论](Tasks/Main/M-2.md) | F-10, M-3 | 条件证明已合并 · [#61](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/61) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/61#issuecomment-7465675459) |
-| M-3 | [高阶势的族外排除与全部极小构型](Tasks/Main/M-3.md) | F-1, F-2, F-4, F-6, F-8, F-13, G-8, B03, B04, B05, B06, B07, B08 | [#62](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/62) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/62#issuecomment-7465560016) |
+| M-3 | [高阶势的族外排除与全部极小构型](Tasks/Main/M-3.md) | F-1, F-2, F-4, F-6, F-8, F-13, G-8, B03, B04, B05, B06, B07, B08 | 条件证明已合并 · [#62](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/62) · [@dtq1997](https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/62#issuecomment-7465560016) |

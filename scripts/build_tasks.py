@@ -112,12 +112,12 @@ new=[
      "证明所有初筛后、按整体反序取代表的十边弱序，恰为 15850 项登记表中的元素。输入为前驱关系、等长初筛和反序的共享定义，输出含表的去重与完备性。",
      ["以十位集合掩码表示剩余边。从每步无前驱边中选非空子层，按剩余边数归纳，证明递归既保持二十条严格比较，又枚举每个合法弱序。",
       "把等长邻边的两类筛选写成有限布尔判定，并核对逐层紧编号、整体反序及规范代表。数值表只作固定目标数据，覆盖证明对每个符合 eligible 的数组量化。",
-      "检查解码成功、长度与 Nodup，映射到候选文件。独立枚举中的 38829 个带标号弱序及 65 个序理想可作诊断。"]),
+      "对固定 candidateList 核对长度、Nodup 和逐点充要条件。独立枚举中的 38829 个带标号弱序及 65 个序理想可作诊断。"]),
     ("B02","B","Orders","Coverage","OrderCertificate.AllBatchesAccepted",("B02","b02"),
      "","N08 N09","全部固定弦序证书的接受定理",
-     "输入为 [批次索引](../index.json) 固定的 14 包数据，共 1731 份见证和 15850 条弦序声明。交付 AllBatchesAccepted，在 Lean 中逐包证明解码、计数、审定模型和共享检查器的接受。",
+     "输入为 [批次索引](../index.json) 固定的 14 包数据，共 1731 份见证和 15850 条弦序声明。交付 AllBatchesAccepted，在 Lean 中逐包证明计数、审定模型和共享检查器的接受。",
      ["先运行全量原生预验。用 --data --batch 1 至 --data --batch 14 分别重放和定位问题。按索引校验 SHA-256，复用已有见证。",
-      "可按包在独立 Lean 模块中证明相应的 batch01 至 batch14。复用解码和整数检查逻辑。每份见证与它覆盖的全部声明同包处理。",
+      "可按包在独立 Lean 模块中证明相应的 batch01 至 batch14。共用固定输入 batchParts 和原整数检查逻辑。每份见证与它覆盖的全部声明同包处理。",
       "在 Solutions/Orders/B02.lean 组装 14 个字段。验收固定的 b02 及其全部传递公理。14 个数据包是同一任务内的重放单位。B05 交付检查器可靠性，B06 交付全域覆盖。"],
      {"witnesses":sum(r["witnesses"] for r in parts),"claims":sum(r["claims"] for r in parts)}),
     ("B03","B","Orders","Lifts","OrderCertificate.GeometricAdmissibility",("B03","b03"),
@@ -153,7 +153,7 @@ new=[
     ("B06","B","Orders","Coverage","OrderCertificate.CoverageComplete",("B06","b06"),
      "B01 B02","N09 N10","合并证书与全弦序覆盖",
      "输入为 B01 的完备规范表和 B02 对 14 包数据的统一接受定理。输出每个 eligible 弱序均在某份通过检查器的见证里有声明。",
-     ["逐个消解各批解码等式，用同一份 coveragePayloads 固定批序。保留同一见证的所有 claim，不按弦序逐条复制见证。",
+     ["用与 B02 相同的 batchParts 固定批序。保留同一见证的所有 claim，不按弦序逐条复制见证。",
       "将覆盖关系按规范等级串归约到有限表成员。原始 claims 中的方向用于恢复实际构型，覆盖键采用未翻转的规范串。",
       "证明 15850 项逐项覆盖，再由 B01 的 iff 引出任意 eligible 弱序。漏掉一批或一个键时覆盖断言应当失败。"]),
     ("M-1","M","Main","Main","Main.FiniteIntervalClassification",("M1","m1"),
@@ -254,12 +254,13 @@ for key, plan in conditional_plan.items():
         if dependency not in row["deps"]:
             row["deps"].append(dependency)
     section=["", "", "## 独立交付与依赖", "", plan["guide"]]
-    if requires:
+    extra_premises=plan.get("premises", [])
+    if requires or extra_premises:
         delivery=row["delivery"].rsplit(".", 1)[0]+"."+plan.get("name", row["delivery"].rsplit(".",1)[1]+"_conditional")
         row["conditional"]={
             "delivery": delivery,
             "requires": requires,
-            "premises": [by_id[d]["statement"] for d in requires],
+            "premises": [by_id[d]["statement"] for d in requires] + extra_premises,
             "modules": sorted({by_id[d]["module"] for d in requires} | {row["module"]}),
         }
         section += ["", "登记的条件声明与完整类型", "", "~~~lean",
@@ -267,7 +268,7 @@ for key, plan in conditional_plan.items():
                     "~~~", "", f"条件验收运行 `python scripts/verify_task.py {key} --conditional`。",
                     f"组装完整定理后运行 `python scripts/verify_task.py {key} --closed`。"]
     if key in conditional_accepted:
-        assert requires and conditional_accepted[key]==row["conditional"]["delivery"]
+        assert conditional_accepted[key]==row["conditional"]["delivery"]
         assert (root/row["solution"]).is_file()
         if row["status"]!="complete":
             row["status"]="conditional"

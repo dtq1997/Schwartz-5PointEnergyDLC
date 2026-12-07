@@ -1,5 +1,5 @@
 window.MONOTONE_PROGRESS = {
-  "stamp": "2026-12-07T10:29+08:00",
+  "stamp": "2026-12-07T13:30+08:00",
   "groups": [
     {
       "id": "F",
@@ -199,11 +199,9 @@ window.MONOTONE_PROGRESS = {
       "deps": [
         "F-11"
       ],
-      "status": "claimed",
+      "status": "complete",
       "issue": 12,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/12",
-      "claimedBy": "DivergentNonsense",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/12#issuecomment-7462098538"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/12"
     },
     {
       "id": "F-14",
@@ -478,11 +476,9 @@ window.MONOTONE_PROGRESS = {
         "F-3",
         "F-12"
       ],
-      "status": "claimed",
+      "status": "complete",
       "issue": 30,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/30",
-      "claimedBy": "Fenyutanchan",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/30#issuecomment-7463855502"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/30"
     },
     {
       "id": "G-1",
@@ -865,11 +861,9 @@ window.MONOTONE_PROGRESS = {
         "G-12",
         "G-13"
       ],
-      "status": "claimed",
+      "status": "complete",
       "issue": 54,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/54",
-      "claimedBy": "dtq1997",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/54#issuecomment-7465408120"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/54"
     },
     {
       "id": "B04",
@@ -885,11 +879,9 @@ window.MONOTONE_PROGRESS = {
         "F-13",
         "G-11"
       ],
-      "status": "claimed",
+      "status": "complete",
       "issue": 55,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/55",
-      "claimedBy": "qq290637843",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/55#issuecomment-7465456672"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/55"
     },
     {
       "id": "B07",
@@ -919,11 +911,9 @@ window.MONOTONE_PROGRESS = {
         "G-11",
         "G-12"
       ],
-      "status": "claimed",
+      "status": "complete",
       "issue": 57,
-      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/57",
-      "claimedBy": "dtq1997",
-      "claimUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/57#issuecomment-7465707711"
+      "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/57"
     },
     {
       "id": "B05",
@@ -1015,7 +1005,7 @@ window.MONOTONE_PROGRESS = {
         "B07",
         "B08"
       ],
-      "status": "claimed",
+      "status": "conditional",
       "issue": 62,
       "issueUrl": "https://github.com/Phat-137/Schwartz-5PointEnergyDLC/issues/62",
       "claimedBy": "dtq1997",
@@ -1032,28 +1022,28 @@ window.MONOTONE_PROGRESS = {
     },
     {
       "login": "Fenyutanchan",
-      "leanLines": 5609,
+      "leanLines": 5908,
       "isHost": false,
       "profileUrl": "https://github.com/Fenyutanchan",
       "avatarUrl": "https://avatars.githubusercontent.com/u/32387646?v=4"
     },
     {
       "login": "dtq1997",
-      "leanLines": 11909,
+      "leanLines": 14888,
       "isHost": false,
       "profileUrl": "https://github.com/dtq1997",
       "avatarUrl": "https://avatars.githubusercontent.com/u/33800880?v=4"
     },
     {
       "login": "qq290637843",
-      "leanLines": 34728,
+      "leanLines": 37047,
       "isHost": false,
       "profileUrl": "https://github.com/qq290637843",
       "avatarUrl": "https://avatars.githubusercontent.com/u/52362189?v=4"
     },
     {
       "login": "DivergentNonsense",
-      "leanLines": 4317,
+      "leanLines": 6047,
       "isHost": false,
       "profileUrl": "https://github.com/DivergentNonsense",
       "avatarUrl": "https://avatars.githubusercontent.com/u/40524687?v=4"

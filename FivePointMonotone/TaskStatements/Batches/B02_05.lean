@@ -2,8 +2,11 @@ import FivePointMonotone.TaskStatements.Orders
 
 namespace FivePointMonotone.OrderCertificate
 
-def batch05Data : String := include_str "../../../Tasks/B02-05.json"
+set_option maxHeartbeats 40000000 in
+set_option maxRecDepth 16384 in
+noncomputable def batch05Witnesses : Array Witness :=
+  orderBatchData% (include_str "../../../Tasks/B02-05.json")
 
-def batch05 : Prop := BatchAcceptance batch05Data 124 725
+def batch05 : Prop := BatchSpec batch05Witnesses 124 725
 
 end FivePointMonotone.OrderCertificate

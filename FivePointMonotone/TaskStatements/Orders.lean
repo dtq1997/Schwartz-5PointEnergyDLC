@@ -1,9 +1,7 @@
 import FivePointMonotone.Problem
-import FivePointMonotone.Replay
+import FivePointMonotone.CertificateInput
 
 namespace FivePointMonotone.OrderCertificate
-
-abbrev RankOrder := Array Nat
 
 def edgeInner (x : Config) (e : Edge) : ℝ :=
   ip x ⟨edges[e]!.1 % 5, by omega⟩ ⟨edges[e]!.2 % 5, by omega⟩
@@ -54,18 +52,15 @@ def eligible (q : RankOrder) : Bool :=
   validRank q && orderedComparisons q && !evenNeighborPairs q && !impossibleNeighborPair q &&
     lexSmaller q (opposite q)
 
-def decodeRanks (s : String) : RankOrder :=
-  s.toList.toArray.map fun c => c.toNat - '0'.toNat
+def IndexSpec (qs : List RankOrder) : Prop :=
+  qs.Nodup ∧ qs.length = 15850 ∧ ∀ q, eligible q = true ↔ q ∈ qs
 
-def decodeIndex (payload : String) : Except String (List RankOrder) :=
-  return (← Lean.fromJson? (← Lean.Json.parse payload) : List String).map decodeRanks
+set_option maxHeartbeats 40000000 in
+set_option maxRecDepth 16384 in
+noncomputable def candidateList : List RankOrder :=
+  orderIndexData% (include_str "../../Tasks/Data/order_keys.json")
 
-def candidateText : String := include_str "../../Tasks/Data/order_keys.json"
-
-def EnumerationComplete : Prop :=
-  ∃ candidates : List RankOrder, decodeIndex candidateText = .ok candidates ∧
-    candidates.Nodup ∧ candidates.length = 15850 ∧
-    ∀ q : RankOrder, eligible q = true ↔ q ∈ candidates
+def EnumerationComplete : Prop := IndexSpec candidateList
 
 def approvedModel (m : Model) : Bool :=
   validModel m && (m.contactNumerator == 1 && m.contactDenominator == 5 ||
@@ -98,21 +93,20 @@ def ReplaySound : Prop :=
       supportedClaim w.model (oriented claim) = true ∧
       ∀ y : ℕ → ℝ, ¬ Feasible (buildSystem w.model) (oriented claim) y
 
-def decodeBatch (payload : String) : Except String (Array Witness) :=
-  Lean.Json.parse payload >>= Lean.fromJson?
+def BatchSpec (ws : Array Witness) (n k : ℕ) : Prop :=
+  ws.size = n ∧ (ws.toList.map fun w => w.claims.size).sum = k ∧
+    ∀ w ∈ ws.toList, approvedModel w.model = true ∧ checkWitness w = true
 
 def BatchAcceptance (payload : String) (n k : ℕ) : Prop :=
-  ∃ ws, decodeBatch payload = .ok ws ∧ ws.size = n ∧
-    (ws.toList.map fun w => w.claims.size).sum = k ∧
-    ∀ w ∈ ws.toList, approvedModel w.model = true ∧ checkWitness w = true
+  ∃ ws, decodeBatch payload = .ok ws ∧ BatchSpec ws n k
+
+def CoverageSpec (parts : List (Array Witness)) : Prop :=
+  ∀ q, eligible q = true →
+    ∃ ws ∈ parts, ∃ w ∈ ws.toList, approvedModel w.model = true ∧
+      checkWitness w = true ∧ ∃ c ∈ w.claims.toList, c.ranks = q
 
 def CoverageBy (payloads : List String) : Prop :=
   ∃ parts : List (Array Witness),
-    payloads.map decodeBatch = parts.map Except.ok ∧
-    ∀ q, eligible q = true →
-      ∃ ws ∈ parts, ∃ w ∈ ws.toList, approvedModel w.model = true ∧
-        checkWitness w = true ∧ ∃ c ∈ w.claims.toList, c.ranks = q
+    payloads.map decodeBatch = parts.map Except.ok ∧ CoverageSpec parts
 
 end FivePointMonotone.OrderCertificate
-
-

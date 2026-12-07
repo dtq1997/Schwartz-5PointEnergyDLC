@@ -44,7 +44,7 @@ python scripts/verify_task.py F-7 --statement
 
 写完证明后运行任务卡上的交付验收命令，例如 `python scripts/verify_task.py F-7`，核对完整类型和传递公理。全量题面检查由 PR 工作流执行。
 
-认领数值任务时，按该任务卡选用固定证书和对应复核命令，再在 Lean 中交付指定定理。B02 的单包及全量重放入口见 B02 任务卡。[数值实现与复核](reference/numerics/README.md)
+认领数值任务时，按该任务卡选用固定证书和对应复核命令，再在 Lean 中交付指定定理。B01、B02、B06 共用按原始字节校验的固定证书输入。B02 的重放和三因子交付见 B02 任务卡。[弦序证书输入迁移](docs/弦序证书输入迁移.md)[数值实现与复核](reference/numerics/README.md)
 
 
 上游仍在证明时，按任务卡登记的条件签名提交。把上游结论作为显式参数，用 `--conditional` 核对类型和传递公理，待上游合入后再用 `--closed` 验收原题。[条件证明与闭合](CONTRIBUTING.md#条件证明与闭合)

@@ -32,8 +32,20 @@ structure AllBatchesAccepted : Prop where
   accepted13 : batch13
   accepted14 : batch14
 
-def coveragePayloads : List String := [batch01Data, batch02Data, batch03Data, batch04Data, batch05Data, batch06Data, batch07Data, batch08Data, batch09Data, batch10Data, batch11Data, batch12Data, batch13Data, batch14Data]
+noncomputable def batchParts : List (Array Witness) :=
+  [batch01Witnesses, batch02Witnesses, batch03Witnesses, batch04Witnesses, batch05Witnesses, batch06Witnesses, batch07Witnesses, batch08Witnesses, batch09Witnesses, batch10Witnesses, batch11Witnesses, batch12Witnesses, batch13Witnesses, batch14Witnesses]
 
-def CoverageComplete : Prop := CoverageBy coveragePayloads
+def CoverageComplete : Prop := CoverageSpec batchParts
+
+/-- The original residual, with a strictly positive coordinate active for each claim. -/
+def PositiveResidual (w : Witness) : Prop :=
+  let s := buildSystem w.model
+  ∃ r, replayResidual s.axes.size s.eqs s.ineqs w.multipliers = some r ∧
+    (∀ z ∈ r.toList, 0 ≤ z) ∧
+    ∀ p ∈ w.claims.toList, ∃ i < s.axes.size,
+      0 < r[i]! ∧ axisActive (oriented p) (s.axes[i]!) = true
+
+def ThreeFactorResiduals : Prop :=
+  ∀ ws ∈ batchParts, ∀ w ∈ ws.toList, w.model.three = true → PositiveResidual w
 
 end FivePointMonotone.OrderCertificate

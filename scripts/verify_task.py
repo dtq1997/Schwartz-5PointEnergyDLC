@@ -25,18 +25,27 @@ def lean_file(lines):
         run(["lake","env","lean",str(source)])
 
 
-def prepare(batch_number):
+def batch_paths(batch_number):
     index=json.loads((ROOT/"Tasks/index.json").read_text(encoding="utf-8"))
     selected=index if batch_number is None else [
         entry for entry in index if entry["id"]==f"B02-{batch_number:02d}"]
     if not selected:
         raise SystemExit("Unknown B02 batch.")
+    if batch_number is None and [entry["path"] for entry in selected] != [
+        f"B02-{number:02d}.json" for number in range(1, 15)
+    ]:
+        raise SystemExit("The reviewed certificate inventory must contain all 14 batches in order.")
     paths=[]
     for entry in selected:
         path=ROOT/"Tasks"/entry["path"]
         if hashlib.sha256(path.read_bytes()).hexdigest()!=entry["sha256"]:
             raise SystemExit(f"Certificate data disagree with the reviewed inventory: {entry['id']}")
         paths.append(path)
+    return paths
+
+
+def prepare(batch_number):
+    paths = batch_paths(batch_number)
     run(["lake","build","replay"])
     binary=ROOT/".lake/build/bin/replay"
     if binary.with_suffix(".exe").exists():
@@ -44,6 +53,16 @@ def prepare(batch_number):
     for path in paths:
         print(path.name,flush=True)
         run([str(binary),str(path)])
+
+
+def input_integrity():
+    candidate = ROOT / "Tasks/Data/order_keys.json"
+    if hashlib.sha256(candidate.read_bytes()).hexdigest() != (
+        "9a5153b14ea3205547a3587fd3ae69e62c053d372caa291778ce60a5ce8fbd54"
+    ):
+        raise SystemExit("Candidate data disagree with the reviewed inventory.")
+    paths = batch_paths(None)
+    print(f"Verified the original candidate table and {len(paths)} fixed batch files.")
 
 
 def validate_names(task):
@@ -126,11 +145,17 @@ def main():
     modes.add_argument("--closed", action="store_true", help="require the registered closed proof")
     modes.add_argument("--data",action="store_true",help="replay the fixed B02 data")
     modes.add_argument("--all-statements",action="store_true")
+    modes.add_argument("--input-integrity",action="store_true",help="verify the fixed candidate and certificate bytes")
     modes.add_argument("--submitted-since",metavar="BASE",help="audit registered solutions changed since a Git baseline")
     parser.add_argument("--batch",type=int,help="with B02 --data, replay just this batch number")
     args=parser.parse_args()
     if args.batch is not None and not (args.data and args.task=="B02"):
         parser.error("--batch requires B02 --data")
+    if args.input_integrity:
+        if args.task:
+            parser.error("--input-integrity takes no task ID")
+        input_integrity()
+        return
     rows=json.loads((ROOT/"Tasks/registry.json").read_text(encoding="utf-8"))["tasks"]
     by_id={t["id"]:t for t in rows}
     if len(by_id)!=len(rows):
