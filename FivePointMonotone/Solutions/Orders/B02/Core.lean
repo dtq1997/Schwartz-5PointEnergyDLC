@@ -1,19 +1,11 @@
 import FivePointMonotone.Solutions.Orders.B02.Domain
+import FivePointMonotone.Solutions.Orders.B02.Residual
 
 namespace FivePointMonotone.Solutions.Orders
 
 open OrderCertificate
 
 namespace Batches
-
-/-- The remaining arithmetic for one witness. Each claim may use a
-different strictly positive coordinate of the same nonnegative residual. -/
-def PositiveResidual (w : Witness) : Prop :=
-  let s := buildSystem w.model
-  ∃ r, replayResidual s.axes.size s.eqs s.ineqs w.multipliers = some r ∧
-    (∀ z ∈ r.toList, 0 ≤ z) ∧
-    ∀ p ∈ w.claims.toList, ∃ i < s.axes.size,
-      0 < r[i]! ∧ axisActive (oriented p) (s.axes[i]!) = true
 
 private def positive (s : System) (r : Array ℤ) : Array Axis :=
   (Array.range s.axes.size).filterMap fun i =>
